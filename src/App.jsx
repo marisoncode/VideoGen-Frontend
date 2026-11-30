@@ -3,6 +3,7 @@ import Header from './components/Header';
 import StudioInputSection from './components/StudioInputSection';
 import ApprovalBoard from './components/ApprovalBoard';
 import ProductionMonitor from './components/ProductionMonitor';
+import CreatedVideosView from './components/CreatedVideosView';
 import ReplicateApiKeyModal from './components/ReplicateApiKeyModal';
 import CloudflareApiKeyModal from './components/CloudflareApiKeyModal';
 import GroqApiKeyModal from './components/GroqApiKeyModal';
@@ -54,6 +55,7 @@ export default function App() {
   const [isGroqModalOpen, setIsGroqModalOpen] = useState(false);
   const [isRendering, setIsRendering] = useState(false);
   const [jobId, setJobId] = useState(null);
+  const [activePage, setActivePage] = useState('studio');
 
   const approvalBoardRef = useRef(null);
   const productionMonitorRef = useRef(null);
@@ -214,46 +216,54 @@ export default function App() {
         replicateConfigured={replicateConfigured}
         cloudflareConfigured={cloudflareConfigured}
         groqConfigured={groqConfigured}
+        activePage={activePage}
+        onChangePage={setActivePage}
         onOpenGroqModal={() => setIsGroqModalOpen(true)}
         onOpenReplicateModal={() => setIsReplicateModalOpen(true)}
         onOpenCloudflareModal={() => setIsCloudflareModalOpen(true)}
       />
 
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
-        {/* Step 1: Input Studio */}
-        <StudioInputSection
-          onStoryboardGenerated={handleStoryboardGenerated}
-          voices={voices}
-          selectedVoice={selectedVoice}
-          onSelectVoice={handleVoiceSelect}
-          musicTracks={musicTracks}
-          selectedMusic={selectedMusic}
-          onSelectMusic={handleMusicSelect}
-          designStyles={designStyles}
-          selectedDesignStyle={selectedDesignStyle}
-          onSelectDesignStyle={handleDesignStyleSelect}
-        />
+        {activePage === 'videos' ? (
+          <CreatedVideosView onBackToStudio={() => setActivePage('studio')} />
+        ) : (
+          <>
+            {/* Step 1: Input Studio */}
+            <StudioInputSection
+              onStoryboardGenerated={handleStoryboardGenerated}
+              voices={voices}
+              selectedVoice={selectedVoice}
+              onSelectVoice={handleVoiceSelect}
+              musicTracks={musicTracks}
+              selectedMusic={selectedMusic}
+              onSelectMusic={handleMusicSelect}
+              designStyles={designStyles}
+              selectedDesignStyle={selectedDesignStyle}
+              onSelectDesignStyle={handleDesignStyleSelect}
+            />
 
-        {/* Step 2: Interactive Storyboard Review (Full Width for Maximum Script Readability) */}
-        <section ref={approvalBoardRef} className="w-full">
-          <ApprovalBoard
-            config={config}
-            onChangeConfig={setConfig}
-            onApproveAndRender={handleApproveAndRender}
-            isRendering={isRendering}
-            musicTracks={musicTracks}
-            voices={voices}
-          />
-        </section>
+            {/* Step 2: Interactive Storyboard Review (Full Width for Maximum Script Readability) */}
+            <section ref={approvalBoardRef} className="w-full">
+              <ApprovalBoard
+                config={config}
+                onChangeConfig={setConfig}
+                onApproveAndRender={handleApproveAndRender}
+                isRendering={isRendering}
+                musicTracks={musicTracks}
+                voices={voices}
+              />
+            </section>
 
-        {/* Step 3: Master 1080p Video Output & Player (Bottom Full Width with Theater Sizing) */}
-        <section ref={productionMonitorRef} className="w-full">
-          <ProductionMonitor
-            config={config}
-            externalJobId={jobId}
-            onRenderingFinished={() => setIsRendering(false)}
-          />
-        </section>
+            {/* Step 3: Master 1080p Video Output & Player (Bottom Full Width with Theater Sizing) */}
+            <section ref={productionMonitorRef} className="w-full">
+              <ProductionMonitor
+                config={config}
+                externalJobId={jobId}
+                onRenderingFinished={() => setIsRendering(false)}
+              />
+            </section>
+          </>
+        )}
       </main>
 
       <GroqApiKeyModal
