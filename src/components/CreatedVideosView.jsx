@@ -166,14 +166,32 @@ export default function CreatedVideosView({ onBackToStudio }) {
                     <button
                       type="button"
                       onClick={() => setPlayingFile(v.filename)}
-                      className="group w-full h-full flex flex-col items-center justify-center gap-2 text-slate-300 hover:text-white transition cursor-pointer bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950"
+                      className="group w-full h-full relative flex flex-col items-center justify-center text-white transition cursor-pointer bg-slate-900 overflow-hidden"
                     >
-                      <div className="w-12 h-12 rounded-full bg-indigo-600/90 group-hover:bg-indigo-500 group-hover:scale-110 transition flex items-center justify-center text-white shadow-lg">
-                        <Play className="w-5 h-5 ml-0.5 fill-white" />
+                      {v.thumbnail_url ? (
+                        <img
+                          src={apiUrl(v.thumbnail_url)}
+                          alt={v.title}
+                          className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <video
+                          src={`${apiUrl(v.stream_url)}#t=1.5`}
+                          preload="metadata"
+                          muted
+                          playsInline
+                          className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      )}
+                      <div className="absolute inset-0 bg-black/25 group-hover:bg-black/40 transition" />
+                      <div className="relative z-10 flex flex-col items-center gap-2">
+                        <div className="w-12 h-12 rounded-full bg-indigo-600/95 group-hover:bg-indigo-500 group-hover:scale-110 transition flex items-center justify-center text-white shadow-xl border border-white/25">
+                          <Play className="w-5 h-5 ml-0.5 fill-white" />
+                        </div>
+                        <span className="text-[11px] font-bold text-white bg-black/60 backdrop-blur-xs px-2.5 py-0.5 rounded-full border border-white/15">
+                          Click to Play 1080p
+                        </span>
                       </div>
-                      <span className="text-xs font-semibold text-slate-300 group-hover:text-white">
-                        Click to Preview 1080p Video
-                      </span>
                     </button>
                   )}
                 </div>
