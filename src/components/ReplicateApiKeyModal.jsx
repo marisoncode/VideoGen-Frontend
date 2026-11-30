@@ -59,9 +59,10 @@ export default function ReplicateApiKeyModal({ isOpen, onClose, onConfigSaved })
 
   const providerList = [
     { id: 'wavespeed', label: '1. WaveSpeed AI (Wan 2.1 / LTX)', placeholder: 'wsk_live_...' },
-    { id: 'deapi', label: '2. deAPI (LTX-2.5 / MiniMax H3)', placeholder: 'sk-dp-...' },
-    { id: 'ltx', label: '3. LTX API (Lightricks)', placeholder: 'ltxv_...' },
-    { id: 'replicate', label: '4. Replicate (LTX-Video)', placeholder: 'r8_...' },
+    { id: 'siliconflow', label: '2. SiliconFlow (Wan 2.2 / Wan 2.1)', placeholder: 'sk-...' },
+    { id: 'deapi', label: '3. deAPI (LTX-2.5 / MiniMax H3)', placeholder: 'sk-dp-...' },
+    { id: 'ltx', label: '4. LTX API (Lightricks)', placeholder: 'ltxv_...' },
+    { id: 'replicate', label: '5. Replicate (LTX-Video)', placeholder: 'r8_...' },
   ];
 
   return (
@@ -82,7 +83,7 @@ export default function ReplicateApiKeyModal({ isOpen, onClose, onConfigSaved })
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-900">Video Agent (Multi-Provider Fallback)</h3>
-            <p className="text-xs text-slate-600">Failover: WaveSpeed → deAPI → LTX API → Replicate → FFmpeg</p>
+            <p className="text-xs text-slate-600">Failover: WaveSpeed → SiliconFlow → deAPI → LTX → Replicate</p>
           </div>
         </div>
 
