@@ -59,10 +59,11 @@ export default function ReplicateApiKeyModal({ isOpen, onClose, onConfigSaved })
 
   const providerList = [
     { id: 'wavespeed', label: '1. WaveSpeed AI (Wan 2.1 / LTX)', placeholder: 'wsk_live_...' },
-    { id: 'siliconflow', label: '2. SiliconFlow (Wan 2.2 / Wan 2.1)', placeholder: 'sk-...' },
-    { id: 'deapi', label: '3. deAPI (LTX-2.5 / MiniMax H3)', placeholder: 'sk-dp-...' },
-    { id: 'ltx', label: '4. LTX API (Lightricks)', placeholder: 'ltxv_...' },
-    { id: 'replicate', label: '5. Replicate (LTX-Video)', placeholder: 'r8_...' },
+    { id: 'kie', label: '2. Kie.ai (Kling 2.6 / Wan 2.2)', placeholder: 'Paste Kie.ai API key...' },
+    { id: 'siliconflow', label: '3. SiliconFlow (Wan 2.2 / Wan 2.1)', placeholder: 'sk-...' },
+    { id: 'deapi', label: '4. deAPI (LTX-2.5 / MiniMax H3)', placeholder: 'sk-dp-...' },
+    { id: 'ltx', label: '5. LTX API (Lightricks)', placeholder: 'ltxv_...' },
+    { id: 'replicate', label: '6. Replicate (LTX-Video)', placeholder: 'r8_...' },
   ];
 
   return (
@@ -83,7 +84,7 @@ export default function ReplicateApiKeyModal({ isOpen, onClose, onConfigSaved })
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-900">Video Agent (Multi-Provider Fallback)</h3>
-            <p className="text-xs text-slate-600">Failover: WaveSpeed → SiliconFlow → deAPI → LTX → Replicate</p>
+            <p className="text-xs text-slate-600">Failover: WaveSpeed → Kie.ai → SiliconFlow → deAPI → LTX → Replicate</p>
           </div>
         </div>
 
