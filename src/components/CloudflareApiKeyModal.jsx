@@ -93,7 +93,7 @@ export default function CloudflareApiKeyModal({ isOpen, onClose, onConfigSaved }
                 {freeAllowance}
               </span>
             </div>
-            <p className="text-xs text-slate-600">Auto-rotates across up to 3 Cloudflare accounts + your manual key + deAPI/Replicate</p>
+            <p className="text-xs text-slate-600">Auto-rotates across up to 3 Cloudflare accounts + your manual key</p>
           </div>
         </div>
 
