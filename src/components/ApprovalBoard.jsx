@@ -223,51 +223,60 @@ export default function ApprovalBoard({
     });
   };
 
-  const handleCustomImageUpload = (index, file) => {
+  const handleCustomImageUpload = async (index, file) => {
     if (!file) return;
 
     setUploadingIdx(index);
-    const reader = new FileReader();
-
-    reader.onload = async (e) => {
-      try {
-        const previewUrl = e.target.result;
-        const updated = [...scenes];
-        const existingHist = Array.isArray(updated[index].image_history) ? [...updated[index].image_history] : [];
-        if (updated[index].preview_url && !existingHist.some(h => h.preview_url === updated[index].preview_url)) {
-          existingHist.push({
-            preview_url: updated[index].preview_url,
-            image_path: updated[index].image_path || '',
-            image_prompt: updated[index].image_prompt || '',
-            label: `Version ${existingHist.length + 1}`
-          });
-        }
-        existingHist.push({
-          preview_url: previewUrl,
-          image_path: '',
-          image_prompt: 'Custom user upload',
-          label: `Version ${existingHist.length + 1} (Upload)`
-        });
-
-        updated[index] = {
-          ...updated[index],
-          preview_url: previewUrl,
-          image_provider: 'custom_upload',
-          image_history: existingHist
-        };
-
-        onChangeConfig({
-          ...config,
-          scenes: updated
-        });
-      } catch (err) {
-        console.error('Upload error:', err);
-      } finally {
-        setUploadingIdx(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch(apiUrl('/api/v1/custom/upload-image'), {
+        method: 'POST',
+        body: formData,
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || `Image upload failed (${res.status})`);
       }
-    };
+      const data = await res.json();
+      const previewUrl = data.preview_url;
+      const imagePath = data.local_path || '';
 
-    reader.readAsDataURL(file);
+      const updated = [...scenes];
+      const existingHist = Array.isArray(updated[index].image_history) ? [...updated[index].image_history] : [];
+      if (updated[index].preview_url && !existingHist.some(h => h.preview_url === updated[index].preview_url)) {
+        existingHist.push({
+          preview_url: updated[index].preview_url,
+          image_path: updated[index].image_path || '',
+          image_prompt: updated[index].image_prompt || '',
+          label: `Version ${existingHist.length + 1}`
+        });
+      }
+      existingHist.push({
+        preview_url: previewUrl,
+        image_path: imagePath,
+        image_prompt: 'Custom user upload',
+        label: `Version ${existingHist.length + 1} (Upload)`
+      });
+
+      updated[index] = {
+        ...updated[index],
+        image_path: imagePath,
+        preview_url: previewUrl,
+        image_provider: 'custom_upload',
+        image_history: existingHist
+      };
+
+      onChangeConfig({
+        ...config,
+        scenes: updated
+      });
+    } catch (err) {
+      console.error('Upload error:', err);
+      alert(`Could not upload image: ${err.message}`);
+    } finally {
+      setUploadingIdx(null);
+    }
   };
 
   const handleRemoveScene = (index) => {
