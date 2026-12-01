@@ -28,7 +28,8 @@ import {
   History,
   RotateCcw,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Globe
 } from 'lucide-react';
 
 export default function ApprovalBoard({
@@ -46,6 +47,8 @@ export default function ApprovalBoard({
   const [fullscreenImage, setFullscreenImage] = useState(null);
   const [isBatchRendering, setIsBatchRendering] = useState(false);
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0 });
+  const [targetTranslateLang, setTargetTranslateLang] = useState(config.language === 'ta' ? 'en' : 'ta');
+  const [isTranslating, setIsTranslating] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -70,6 +73,40 @@ export default function ApprovalBoard({
         ...config,
         scenes: updated
       });
+    }
+  };
+
+  const handleTranslateStoryboard = async () => {
+    if (!scenes.length || isTranslating) return;
+    setIsTranslating(true);
+    try {
+      const res = await fetch(apiUrl('/api/v1/studio/translate-storyboard'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: config.title || '',
+          scenes,
+          target_language: targetTranslateLang,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || `Translation failed (${res.status})`);
+      }
+      const isCustomClone = config.voice && String(config.voice).startsWith('custom_voice:');
+      onChangeConfig({
+        ...config,
+        title: data.title || config.title,
+        scenes: data.scenes || scenes,
+        language: data.language,
+        subtitle_font: data.subtitle_font || config.subtitle_font,
+        voice: isCustomClone ? config.voice : (data.suggested_voice || config.voice),
+      });
+    } catch (err) {
+      console.error('Translation error:', err);
+      alert(`Could not translate storyboard: ${err.message}`);
+    } finally {
+      setIsTranslating(false);
     }
   };
 
@@ -366,6 +403,40 @@ export default function ApprovalBoard({
           <span className="text-[11px] sm:text-xs font-mono font-medium text-slate-700 bg-slate-50 px-2 sm:px-2.5 py-1 rounded-md border border-slate-300">
             {scenes.length} {scenes.length === 1 ? 'Scene' : 'Scenes'} {totalEstimatedSeconds > 0 && `• ~${totalEstimatedSeconds}s total`}
           </span>
+
+          {/* 1-Click Translate Storyboard (Keep Same Images) */}
+          {scenes.length > 0 && (
+            <div className="flex items-center gap-1 bg-slate-50 border border-slate-300 rounded-md p-0.5">
+              <Globe className="w-3.5 h-3.5 text-indigo-600 ml-1.5 shrink-0" />
+              <select
+                value={targetTranslateLang}
+                onChange={(e) => setTargetTranslateLang(e.target.value)}
+                disabled={isTranslating}
+                className="bg-transparent text-xs font-semibold text-slate-800 px-1.5 py-0.5 focus:outline-none"
+                title="Target language for translation"
+              >
+                <option value="ta">Tamil (தமிழ்)</option>
+                <option value="en">English</option>
+                <option value="bilingual">Tamil + English</option>
+              </select>
+              <button
+                type="button"
+                disabled={isTranslating || isBatchRendering}
+                onClick={handleTranslateStoryboard}
+                className="flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition disabled:opacity-60 cursor-pointer"
+                title="Translate narration & subtitles into selected language while keeping all existing images untouched"
+              >
+                {isTranslating ? (
+                  <>
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <span>Translating...</span>
+                  </>
+                ) : (
+                  <span>Translate (Keep Images)</span>
+                )}
+              </button>
+            </div>
+          )}
 
           {/* Master Batch Render All Keyframes Button */}
           {scenes.length > 0 && (
