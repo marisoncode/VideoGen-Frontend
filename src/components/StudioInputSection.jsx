@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { apiUrl } from '../api';
 import {
   FileText,
@@ -7,6 +7,7 @@ import {
   FileUp,
   Music,
   Mic,
+  Square,
   Palette,
   AlertCircle,
   Loader2,
@@ -59,6 +60,139 @@ export default function StudioInputSection({
   const [isGenerating, setIsGenerating] = useState(false);
   const [currentNotice, setCurrentNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState(null);
+
+  // Speech-to-Text (Groq Whisper)
+  const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [recordingTarget, setRecordingTarget] = useState('prompt');
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
+
+  const transcribeAudioBlob = async (blob, filename, target) => {
+    setIsTranscribing(true);
+    setErrorMsg(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', blob, filename);
+      const res = await fetch(apiUrl('/api/v1/studio/speech-to-text'), {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || `Speech-to-text failed (${res.status})`);
+      }
+      const spoken = (data.text || '').trim();
+      if (!spoken) {
+        throw new Error('No speech detected in the audio.');
+      }
+      if (target === 'script') {
+        setScriptText((prev) => (prev.trim() ? `${prev.trim()} ${spoken}` : spoken));
+      } else {
+        setTopicPrompt((prev) => (prev.trim() ? `${prev.trim()} ${spoken}` : spoken));
+      }
+    } catch (err) {
+      setErrorMsg(err.message || 'Speech-to-text failed.');
+    } finally {
+      setIsTranscribing(false);
+    }
+  };
+
+  const handleToggleRecording = async (target) => {
+    if (isRecording) {
+      mediaRecorderRef.current?.stop();
+      setIsRecording(false);
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setErrorMsg('Microphone recording is not supported in this browser. You can upload an audio file instead.');
+      return;
+    }
+    setErrorMsg(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+      setRecordingTarget(target);
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          audioChunksRef.current.push(ev.data);
+        }
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const audioBlob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        if (audioBlob.size > 0) {
+          await transcribeAudioBlob(audioBlob, 'voice_input.webm', target);
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setIsRecording(true);
+    } catch (err) {
+      setErrorMsg(`Microphone access error: ${err.message}`);
+    }
+  };
+
+  const handleAudioFileUpload = async (e, target) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await transcribeAudioBlob(file, file.name, target);
+  };
+
+  const renderVoiceControls = (target) => {
+    const activeRec = isRecording && recordingTarget === target;
+    return (
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => handleToggleRecording(target)}
+          disabled={isTranscribing || (isRecording && recordingTarget !== target)}
+          className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold border transition cursor-pointer disabled:opacity-50 ${
+            activeRec
+              ? 'bg-red-600 text-white border-red-600 animate-pulse'
+              : 'bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border-slate-300'
+          }`}
+          title="Record your voice and convert to text using Groq Whisper"
+        >
+          {isTranscribing && recordingTarget === target ? (
+            <>
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>Transcribing...</span>
+            </>
+          ) : activeRec ? (
+            <>
+              <Square className="w-3 h-3 fill-current" />
+              <span>Stop Mic</span>
+            </>
+          ) : (
+            <>
+              <Mic className="w-3.5 h-3.5 text-blue-600" />
+              <span>Speak</span>
+            </>
+          )}
+        </button>
+        <label
+          className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer ${
+            isTranscribing || isRecording ? 'opacity-50 pointer-events-none' : ''
+          }`}
+          title="Upload audio (.mp3, .wav, .m4a, .webm) to transcribe via Groq Whisper"
+        >
+          <Upload className="w-3 h-3 text-slate-600" />
+          <span>Audio File</span>
+          <input
+            type="file"
+            accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg"
+            className="hidden"
+            onChange={(e) => handleAudioFileUpload(e, target)}
+          />
+        </label>
+      </div>
+    );
+  };
 
   const samplePrompts = [
     { label: 'Space Physics', prompt: 'How gravity and orbital mechanics keep satellites and planets in orbit' },
@@ -344,9 +478,12 @@ export default function StudioInputSection({
         {/* TAB 1: Topic Prompt */}
         {activeTab === 'prompt' && (
           <div className="space-y-2.5">
-            <label className="text-xs sm:text-sm font-bold text-slate-800 block">
-              Topic or Subject Description
-            </label>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <label className="text-xs sm:text-sm font-bold text-slate-800 block">
+                Topic or Subject Description
+              </label>
+              {renderVoiceControls('prompt')}
+            </div>
             <input
               type="text"
               value={topicPrompt}
@@ -374,13 +511,16 @@ export default function StudioInputSection({
         {/* TAB 2: Paste Script */}
         {activeTab === 'script' && (
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs sm:text-sm">
+            <div className="flex items-center justify-between text-xs sm:text-sm flex-wrap gap-2">
               <label className="font-bold text-slate-800">
                 Script Content
               </label>
-              <span className="font-mono text-xs text-blue-700 font-semibold">
-                {scriptWordCount} words
-              </span>
+              <div className="flex items-center gap-3">
+                {renderVoiceControls('script')}
+                <span className="font-mono text-xs text-blue-700 font-semibold">
+                  {scriptWordCount} words
+                </span>
+              </div>
             </div>
             <textarea
               rows={5}
