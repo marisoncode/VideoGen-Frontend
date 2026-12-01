@@ -80,7 +80,13 @@ export default function StudioInputSection({
         method: 'POST',
         body: formData,
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        data = { detail: rawText };
+      }
       if (!res.ok) {
         throw new Error(data.detail || `Speech-to-text failed (${res.status})`);
       }
@@ -126,14 +132,18 @@ export default function StudioInputSection({
       };
       recorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
-        const audioBlob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        const baseMime = (recorder.mimeType || 'audio/webm').split(';')[0].trim();
+        const ext = baseMime.includes('mp4') ? 'mp4' : baseMime.includes('ogg') ? 'ogg' : 'webm';
+        const audioBlob = new Blob(audioChunksRef.current, { type: baseMime });
         if (audioBlob.size > 0) {
-          await transcribeAudioBlob(audioBlob, 'voice_input.webm', target);
+          await transcribeAudioBlob(audioBlob, `voice_input.${ext}`, target);
+        } else {
+          setErrorMsg('No audio was captured by the microphone. Please speak for at least 1 second and try again.');
         }
       };
 
       mediaRecorderRef.current = recorder;
-      recorder.start();
+      recorder.start(250);
       setIsRecording(true);
     } catch (err) {
       setErrorMsg(`Microphone access error: ${err.message}`);
@@ -492,6 +502,11 @@ export default function StudioInputSection({
               />
               {renderChatGptMicButton('prompt', 'absolute right-2 top-1/2 -translate-y-1/2')}
             </div>
+            {(isRecording || isTranscribing) && recordingTarget === 'prompt' && (
+              <p className="text-[11px] font-medium text-blue-700">
+                {isRecording ? 'Listening... Click the red stop button when you finish speaking.' : 'Transcribing your voice with Groq Whisper...'}
+              </p>
+            )}
             {/* Quick Starters */}
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
               <span className="text-xs text-slate-600 font-medium">Suggestions:</span>
@@ -530,6 +545,11 @@ export default function StudioInputSection({
               />
               {renderChatGptMicButton('script', 'absolute right-2.5 bottom-2.5')}
             </div>
+            {(isRecording || isTranscribing) && recordingTarget === 'script' && (
+              <p className="text-[11px] font-medium text-blue-700">
+                {isRecording ? 'Listening... Click the red stop button when you finish speaking.' : 'Transcribing your voice with Groq Whisper...'}
+              </p>
+            )}
           </div>
         )}
 
