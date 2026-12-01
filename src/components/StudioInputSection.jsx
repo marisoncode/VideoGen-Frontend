@@ -40,6 +40,7 @@ export default function StudioInputSection({
   const [chapterTopic, setChapterTopic] = useState('');
   const [targetAudience, setTargetAudience] = useState('Middle School (Grade 6-8)');
   const [videoLanguage, setVideoLanguage] = useState('en'); // 'en' | 'ta' | 'bilingual'
+  const [narrationMode, setNarrationMode] = useState('story_voiceover'); // 'story_voiceover' | 'presenter_plus_visuals'
 
   const handleLanguageChange = (lang) => {
     setVideoLanguage(lang);
@@ -288,6 +289,7 @@ export default function StudioInputSection({
       formData.append('chapter_topic', chapterTopic.trim());
       formData.append('target_audience', targetAudience.trim());
       formData.append('language', videoLanguage);
+      formData.append('narration_mode', narrationMode);
 
       if (activeTab === 'file' && uploadedFile) {
         formData.append('input_mode', 'document');
@@ -507,31 +509,59 @@ export default function StudioInputSection({
 
       {/* Primary Input Container */}
       <div className="space-y-3 pt-3 border-t border-slate-200">
-        {/* Language Selector (English / Tamil / Bilingual) */}
-        <div className="flex items-center justify-between flex-wrap gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-            <Globe className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-            <span>Video Narration & Subtitle Language</span>
+        {/* Language & Narration Mode Bar */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+          <div className="flex items-center justify-between flex-wrap gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+              <Globe className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <span>Language</span>
+            </div>
+            <div className="flex items-center gap-1 bg-white p-0.5 rounded-md border border-slate-300 text-[11px] sm:text-xs font-semibold">
+              {[
+                { id: 'en', label: 'English' },
+                { id: 'ta', label: 'Tamil (தமிழ்)' },
+                { id: 'bilingual', label: 'Tamil + English' }
+              ].map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  onClick={() => handleLanguageChange(l.id)}
+                  className={`px-2.5 py-1 rounded transition cursor-pointer ${
+                    videoLanguage === l.id
+                      ? 'bg-blue-600 text-white font-bold shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex items-center gap-1 bg-white p-0.5 rounded-md border border-slate-300 text-[11px] sm:text-xs font-semibold">
-            {[
-              { id: 'en', label: 'English' },
-              { id: 'ta', label: 'Tamil (தமிழ்)' },
-              { id: 'bilingual', label: 'Tamil + English' }
-            ].map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                onClick={() => handleLanguageChange(l.id)}
-                className={`px-2.5 py-1 rounded transition cursor-pointer ${
-                  videoLanguage === l.id
-                    ? 'bg-blue-600 text-white font-bold shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                {l.label}
-              </button>
-            ))}
+
+          <div className="flex items-center justify-between flex-wrap gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+              <User className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <span>Narration Mode</span>
+            </div>
+            <div className="flex items-center gap-1 bg-white p-0.5 rounded-md border border-slate-300 text-[11px] sm:text-xs font-semibold">
+              {[
+                { id: 'story_voiceover', label: 'Pure Story (Voiceover)' },
+                { id: 'presenter_plus_visuals', label: 'On-Screen Narrator + Visuals' }
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setNarrationMode(m.id)}
+                  className={`px-2.5 py-1 rounded transition cursor-pointer ${
+                    narrationMode === m.id
+                      ? 'bg-blue-600 text-white font-bold shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         {/* TAB 1: Topic Prompt */}
