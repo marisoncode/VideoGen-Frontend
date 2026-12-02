@@ -693,24 +693,14 @@ export default function ApprovalBoard({
             </label>
 
             {avatarImage && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => handleApplyAvatarToScenes('intro_outro')}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer"
-                  title="Set this avatar on Scene 1 and the Final Scene with Lip-Sync enabled"
-                >
-                  Apply to Intro & Outro
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleApplyAvatarToScenes('all')}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 transition cursor-pointer"
-                  title="Set this avatar on all scenes with Lip-Sync enabled"
-                >
-                  Apply to All
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => handleApplyAvatarToScenes('intro_outro')}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer"
+                title="Set this avatar on Presenter scenes (Intro & Outro) with Lip-Sync enabled"
+              >
+                Apply to Presenter (Intro & Outro)
+              </button>
             )}
           </div>
         </div>
