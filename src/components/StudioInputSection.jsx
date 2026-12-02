@@ -18,6 +18,7 @@ import {
   User,
   UserCheck,
   Check,
+  X,
   Compass,
   Info
 } from 'lucide-react';
@@ -45,6 +46,9 @@ export default function StudioInputSection({
   const [narrationMode, setNarrationMode] = useState('presenter_plus_visuals'); // 'story_voiceover' | 'presenter_plus_visuals'
   const [presetAvatars, setPresetAvatars] = useState([]);
   const [selectedAvatarId, setSelectedAvatarId] = useState('maya');
+  const [showAvatarModal, setShowAvatarModal] = useState(false);
+
+  const selectedAvatar = presetAvatars.find((a) => a.id === selectedAvatarId) || presetAvatars[0] || null;
 
   useEffect(() => {
     fetch(apiUrl('/api/v1/studio/avatars'))
@@ -564,81 +568,192 @@ export default function StudioInputSection({
               <User className="w-3.5 h-3.5 text-blue-600 shrink-0" />
               <span>Narration Mode</span>
             </div>
-            <div className="flex items-center gap-1 bg-white p-0.5 rounded-md border border-slate-300 text-[11px] sm:text-xs font-semibold">
-              {[
-                { id: 'story_voiceover', label: 'Pure Story (Voiceover)' },
-                { id: 'presenter_plus_visuals', label: 'On-Screen Narrator + Visuals' }
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setNarrationMode(m.id)}
-                  className={`px-2.5 py-1 rounded transition cursor-pointer ${
-                    narrationMode === m.id
-                      ? 'bg-blue-600 text-white font-bold shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
+            <div className="flex items-center flex-wrap gap-1.5">
+              <div className="flex items-center gap-1 bg-white p-0.5 rounded-md border border-slate-300 text-[11px] sm:text-xs font-semibold">
+                {[
+                  { id: 'story_voiceover', label: 'Pure Story (Voiceover)' },
+                  { id: 'presenter_plus_visuals', label: 'On-Screen Narrator + Visuals' }
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setNarrationMode(m.id)}
+                    className={`px-2.5 py-1 rounded transition cursor-pointer ${
+                      narrationMode === m.id
+                        ? 'bg-blue-600 text-white font-bold shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Small Avatar Popup Trigger adjacent to On-Screen Narrator + Visuals */}
+              <button
+                type="button"
+                disabled={narrationMode === 'story_voiceover'}
+                onClick={() => setShowAvatarModal(true)}
+                title={
+                  narrationMode === 'story_voiceover'
+                    ? 'Switch Narration Mode to On-Screen Narrator + Visuals to choose an Avatar'
+                    : 'Choose Presenter Avatar'
+                }
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] sm:text-xs font-bold transition ${
+                  narrationMode === 'story_voiceover'
+                    ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
+                    : 'bg-indigo-50 hover:bg-indigo-100 border-indigo-300 text-indigo-700 cursor-pointer shadow-xs'
+                }`}
+              >
+                {selectedAvatar && narrationMode !== 'story_voiceover' ? (
+                  <img
+                    src={apiUrl(selectedAvatar.preview_url)}
+                    alt={selectedAvatar.name}
+                    className="w-4 h-4 rounded-full object-cover border border-indigo-300"
+                  />
+                ) : (
+                  <UserCheck className="w-3.5 h-3.5" />
+                )}
+                <span>Avatar</span>
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Presenter Avatar Box (Enabled in On-Screen Narrator + Visuals, Disabled in Pure Voiceover) */}
-        <div
-          className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 transition ${
-            narrationMode === 'story_voiceover' ? 'opacity-50' : ''
-          }`}
-        >
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 shrink-0">
-            <UserCheck className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-            <span>Presenter Avatar (Intro & Outro)</span>
-            {narrationMode === 'story_voiceover' && (
-              <span className="text-[10px] font-mono bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">
-                Disabled in Pure Voiceover
-              </span>
-            )}
-          </div>
+        {/* Selected Presenter Avatar Medium Card (or Disabled Notice in Pure Voiceover) */}
+        {narrationMode === 'presenter_plus_visuals' && selectedAvatar ? (
+          <div className="bg-gradient-to-r from-indigo-50/70 via-white to-slate-50 border border-indigo-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setShowAvatarModal(true)}
+                title="Click to view full avatar & switch presenter"
+                className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden border-2 border-indigo-400 bg-slate-100 shrink-0 shadow-sm hover:ring-2 hover:ring-indigo-500 transition cursor-pointer"
+              >
+                <img
+                  src={apiUrl(selectedAvatar.preview_url)}
+                  alt={selectedAvatar.name}
+                  className="w-full h-full object-contain bg-slate-100"
+                />
+              </button>
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded">
+                    Intro &amp; Outro Presenter
+                  </span>
+                  {selectedAvatar.gender && (
+                    <span className="text-[10px] font-semibold capitalize bg-slate-100 text-slate-700 border border-slate-200 px-1.5 py-0.5 rounded">
+                      {selectedAvatar.gender}
+                    </span>
+                  )}
+                </div>
+                <div className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                  {selectedAvatar.name}
+                </div>
+                <p className="text-xs text-slate-600">
+                  {selectedAvatar.role} — presents Scene 1 (Intro) &amp; Final Scene (Outro) in RBIQ 3D Studio.
+                </p>
+              </div>
+            </div>
 
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
-            {presetAvatars.map((av) => {
-              const isVoiceover = narrationMode === 'story_voiceover';
-              const isSelected = !isVoiceover && selectedAvatarId === av.id;
-              return (
-                <button
-                  key={av.id}
-                  type="button"
-                  disabled={isVoiceover}
-                  onClick={() => {
-                    if (!isVoiceover) setSelectedAvatarId(av.id);
-                  }}
-                  title={
-                    isVoiceover
-                      ? 'Switch Narration Mode to On-Screen Narrator + Visuals to select a presenter avatar'
-                      : `${av.name} — ${av.role}`
-                  }
-                  className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-left transition ${
-                    isVoiceover
-                      ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
-                      : isSelected
-                        ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs cursor-pointer'
-                        : 'bg-white hover:bg-slate-100 border-slate-300 text-slate-800 cursor-pointer'
-                  }`}
-                >
-                  <img
-                    src={apiUrl(av.preview_url)}
-                    alt={av.name}
-                    className="w-6 h-6 rounded-full object-cover shrink-0 border border-white/40"
-                  />
-                  <span className="text-[11px] font-semibold truncate">{av.name}</span>
-                  {isSelected && <Check className="w-3 h-3 shrink-0" />}
-                </button>
-              );
-            })}
+            <button
+              type="button"
+              onClick={() => setShowAvatarModal(true)}
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer shrink-0"
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              <span>Change Avatar</span>
+            </button>
           </div>
-        </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 opacity-60">
+            <div className="flex items-center gap-2 text-xs text-slate-600">
+              <UserCheck className="w-4 h-4 text-slate-400 shrink-0" />
+              <span>
+                <strong className="font-semibold text-slate-700">Presenter Avatar Disabled</strong> — Pure Story (Voiceover) uses visuals + voiceover only without an on-screen narrator.
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* 4-Avatar Full-Preview Selection Popup Modal */}
+        {showAvatarModal && narrationMode === 'presenter_plus_visuals' && (
+          <div
+            className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setShowAvatarModal(false)}
+          >
+            <div
+              className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <UserCheck className="w-5 h-5 text-indigo-600" />
+                    <span>Choose Presenter Avatar (Intro &amp; Outro)</span>
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Select a presenter below. They will host Scene 1 (Intro) and the Final Scene (Outro) while middle scenes render your story visuals.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAvatarModal(false)}
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+                  aria-label="Close avatar selector"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {presetAvatars.map((av) => {
+                  const isSelected = selectedAvatarId === av.id;
+                  return (
+                    <button
+                      key={av.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedAvatarId(av.id);
+                        setShowAvatarModal(false);
+                      }}
+                      className={`group flex flex-col rounded-xl border overflow-hidden text-left transition cursor-pointer ${
+                        isSelected
+                          ? 'border-indigo-600 ring-2 ring-indigo-600 bg-indigo-50/50 shadow-md'
+                          : 'border-slate-200 hover:border-indigo-400 hover:shadow-md bg-white'
+                      }`}
+                    >
+                      <div className="relative aspect-square w-full bg-slate-100 overflow-hidden border-b border-slate-200">
+                        <img
+                          src={apiUrl(av.preview_url)}
+                          alt={av.name}
+                          className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-200"
+                        />
+                        {isSelected && (
+                          <span className="absolute top-2 right-2 flex items-center gap-1 bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
+                            <Check className="w-3 h-3" />
+                            Selected
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-3 space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-bold text-slate-900 truncate">{av.name}</span>
+                          {av.gender && (
+                            <span className="text-[10px] font-semibold capitalize bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
+                              {av.gender}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-slate-600 truncate">{av.role}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
         {/* TAB 1: Topic Prompt */}
         {activeTab === 'prompt' && (
           <div className="space-y-2.5">
