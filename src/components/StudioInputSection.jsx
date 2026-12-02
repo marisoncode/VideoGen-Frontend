@@ -49,6 +49,7 @@ export default function StudioInputSection({
   const [customAvatar, setCustomAvatar] = useState(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
+  const [avatarModalSize, setAvatarModalSize] = useState('md'); // 'sm' | 'md' | 'lg'
 
   const selectedAvatar =
     selectedAvatarId === 'custom' && customAvatar
@@ -670,12 +671,12 @@ export default function StudioInputSection({
                 type="button"
                 onClick={() => setShowAvatarModal(true)}
                 title="Click to view full avatar & switch presenter"
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden border-2 border-indigo-400 bg-slate-100 shrink-0 shadow-sm hover:ring-2 hover:ring-indigo-500 transition cursor-pointer"
+                className="w-32 h-20 sm:w-40 sm:h-24 rounded-xl overflow-hidden border-2 border-indigo-400 bg-slate-100 shrink-0 shadow-sm hover:ring-2 hover:ring-indigo-500 transition cursor-pointer"
               >
                 <img
                   src={apiUrl(selectedAvatar.preview_url)}
                   alt={selectedAvatar.name}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-top"
                 />
               </button>
               <div className="min-w-0 space-y-1">
@@ -739,7 +740,31 @@ export default function StudioInputSection({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Adjustable Image Size Toggle */}
+                  <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px] font-semibold">
+                    <span className="px-1.5 text-slate-500">Size:</span>
+                    {[
+                      { id: 'sm', label: 'S' },
+                      { id: 'md', label: 'M' },
+                      { id: 'lg', label: 'L' }
+                    ].map((sz) => (
+                      <button
+                        key={sz.id}
+                        type="button"
+                        onClick={() => setAvatarModalSize(sz.id)}
+                        className={`px-2 py-1 rounded-md transition cursor-pointer ${
+                          avatarModalSize === sz.id
+                            ? 'bg-white text-indigo-700 font-bold shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                        title={`Set card size: ${sz.id.toUpperCase()}`}
+                      >
+                        {sz.label}
+                      </button>
+                    ))}
+                  </div>
+
                   <label className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs cursor-pointer transition">
                     {isUploadingAvatar ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -771,7 +796,15 @@ export default function StudioInputSection({
                 </div>
               </div>
 
-              <div className={`grid grid-cols-1 sm:grid-cols-2 ${customAvatar ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-3`}>
+              <div
+                className={`grid gap-3 ${
+                  avatarModalSize === 'lg'
+                    ? 'grid-cols-1 md:grid-cols-2'
+                    : avatarModalSize === 'sm'
+                      ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
+                      : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                }`}
+              >
                 {[...presetAvatars, ...(customAvatar ? [customAvatar] : [])].map((av) => {
                   const isSelected = selectedAvatarId === av.id;
                   return (
@@ -788,11 +821,11 @@ export default function StudioInputSection({
                           : 'border-slate-200 hover:border-indigo-400 hover:shadow-md bg-white'
                       }`}
                     >
-                      <div className="relative aspect-square w-full overflow-hidden border-b border-slate-200">
+                      <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-slate-200">
                         <img
                           src={apiUrl(av.preview_url)}
                           alt={av.name}
-                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
+                          className="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-200"
                         />
                         {isSelected && (
                           <span className="absolute top-2 right-2 flex items-center gap-1 bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
