@@ -347,6 +347,54 @@ export default function ApprovalBoard({
     });
   };
 
+  const handleInsertSceneAfter = (index) => {
+    const current = scenes[index];
+    if (!current) return;
+
+    const narr = (current.narration || '').trim();
+    const sentences = narr.split(/(?<=[.!?])\s+/).filter(Boolean);
+    let firstNarr = narr;
+    let secondNarr = '';
+    if (sentences.length >= 2) {
+      const mid = Math.ceil(sentences.length / 2);
+      firstNarr = sentences.slice(0, mid).join(' ');
+      secondNarr = sentences.slice(mid).join(' ');
+    }
+
+    const updatedCurrent = {
+      ...current,
+      narration: firstNarr,
+      subtitle: firstNarr.slice(0, 130) || current.subtitle
+    };
+
+    const insertedScene = {
+      scene_number: index + 2,
+      title: `${(current.title || `Scene ${index + 1}`).replace(/\s*\(Part \d+\)$/i, '')} (Part 2)`,
+      speaker_name: current.speaker_name || '',
+      narration: secondNarr || 'Add narration for this inserted scene...',
+      subtitle: (secondNarr || 'Add subtitle...').slice(0, 130),
+      image_prompt: current.image_prompt || 'Cinematic widescreen scene keyframe illustration, 16:9 composition',
+      motion_prompt: current.motion_prompt || 'Natural eye blinking, gentle smile, conversational posture',
+      motion_style: current.motion_style || 'zoom_in',
+      estimated_duration: Math.max(5, Math.round((secondNarr.split(/\s+/).filter(Boolean).length || 12) / 2.3)),
+      preview_url: null,
+      image_path: '',
+      image_history: []
+    };
+
+    const nextScenes = [
+      ...scenes.slice(0, index),
+      updatedCurrent,
+      insertedScene,
+      ...scenes.slice(index + 1)
+    ].map((s, i) => ({ ...s, scene_number: i + 1 }));
+
+    onChangeConfig({
+      ...config,
+      scenes: nextScenes
+    });
+  };
+
   const totalWords = scenes.reduce((acc, s) => {
     return acc + (s.narration ? s.narration.trim().split(/\s+/).filter(Boolean).length : 0);
   }, 0);
@@ -557,6 +605,17 @@ export default function ApprovalBoard({
                       <option value="pan_left">Pan Left</option>
                     </select>
                   </div>
+
+                  {/* Insert / Split Scene Below Button */}
+                  <button
+                    type="button"
+                    onClick={() => handleInsertSceneAfter(index)}
+                    title="Split narration & insert a new scene right after this one (upload your own image to stay in sync)"
+                    className="flex items-center gap-1 text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-0.5 rounded transition shrink-0 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Insert Scene</span>
+                  </button>
 
                   {/* Delete Scene Button */}
                   <button
