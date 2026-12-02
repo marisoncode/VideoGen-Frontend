@@ -52,6 +52,18 @@ export default function ApprovalBoard({
   const [splittingIdx, setSplittingIdx] = useState(null);
   const [avatarImage, setAvatarImage] = useState(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [presetAvatars, setPresetAvatars] = useState([]);
+
+  useEffect(() => {
+    fetch(apiUrl('/api/v1/studio/avatars'))
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setPresetAvatars(data);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -640,66 +652,106 @@ export default function ApprovalBoard({
       </div>
 
       {/* Switchable Talking Avatar Toolbar */}
-      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          {avatarImage ? (
-            <img
-              src={apiUrl(avatarImage.preview_url)}
-              alt="Selected Avatar"
-              className="w-10 h-10 rounded-full object-cover border-2 border-indigo-500 shrink-0"
-            />
-          ) : (
-            <div className="w-10 h-10 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center shrink-0">
-              <UserCheck className="w-5 h-5 text-indigo-600" />
+      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            {avatarImage ? (
+              <img
+                src={apiUrl(avatarImage.preview_url)}
+                alt="Selected Avatar"
+                className="w-10 h-10 rounded-full object-cover border-2 border-indigo-500 shrink-0"
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center shrink-0">
+                <UserCheck className="w-5 h-5 text-indigo-600" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <span>Switchable Presenter Avatar (Lip-Sync)</span>
+                <span className="text-[10px] font-mono bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded">Magic Hour</span>
+              </div>
+              <p className="text-[11px] text-slate-600 truncate">
+                {avatarImage ? `Selected: ${avatarImage.name} — click Apply to set on Intro/Outro or any scene.` : 'Pick a pre-installed presenter below or upload your own photo.'}
+              </p>
             </div>
-          )}
-          <div className="min-w-0">
-            <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-              <span>Switchable Talking Avatar (Lip-Sync)</span>
-              <span className="text-[10px] font-mono bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded">Magic Hour</span>
-            </div>
-            <p className="text-[11px] text-slate-600 truncate">
-              {avatarImage ? `Active avatar: ${avatarImage.name} — apply to Intro/Outro or any scene.` : 'Upload any presenter photo to swap avatars and generate lip-synced talking video.'}
-            </p>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 cursor-pointer transition">
+              {isUploadingAvatar ? <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" /> : <Upload className="w-3.5 h-3.5 text-indigo-600" />}
+              <span>Upload Custom Photo</span>
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files?.[0]) handleUploadAvatar(e.target.files[0]);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+
+            {avatarImage && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleApplyAvatarToScenes('intro_outro')}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer"
+                  title="Set this avatar on Scene 1 and the Final Scene with Lip-Sync enabled"
+                >
+                  Apply to Intro & Outro
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleApplyAvatarToScenes('all')}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 transition cursor-pointer"
+                  title="Set this avatar on all scenes with Lip-Sync enabled"
+                >
+                  Apply to All
+                </button>
+              </>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 cursor-pointer transition">
-            {isUploadingAvatar ? <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" /> : <Upload className="w-3.5 h-3.5 text-indigo-600" />}
-            <span>{avatarImage ? 'Change Avatar' : 'Upload Avatar Photo'}</span>
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files?.[0]) handleUploadAvatar(e.target.files[0]);
-                e.target.value = '';
-              }}
-            />
-          </label>
-
-          {avatarImage && (
-            <>
-              <button
-                type="button"
-                onClick={() => handleApplyAvatarToScenes('intro_outro')}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer"
-                title="Set this avatar on Scene 1 and the Final Scene with Lip-Sync enabled"
-              >
-                Apply to Intro & Outro
-              </button>
-              <button
-                type="button"
-                onClick={() => handleApplyAvatarToScenes('all')}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 transition cursor-pointer"
-                title="Set this avatar on all scenes with Lip-Sync enabled"
-              >
-                Apply to All
-              </button>
-            </>
-          )}
-        </div>
+        {/* Pre-Installed Presenter Avatars */}
+        {presetAvatars.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+            {presetAvatars.map((av) => {
+              const isSelected = avatarImage && avatarImage.preview_url === av.preview_url;
+              return (
+                <button
+                  key={av.id}
+                  type="button"
+                  onClick={() =>
+                    setAvatarImage({
+                      preview_url: av.preview_url,
+                      image_path: av.local_path || '',
+                      name: av.name,
+                    })
+                  }
+                  className={`flex items-center gap-2 p-2 rounded-lg border text-left transition cursor-pointer ${
+                    isSelected
+                      ? 'bg-indigo-50 border-indigo-600 ring-1 ring-indigo-600'
+                      : 'bg-white hover:bg-slate-100 border-slate-200'
+                  }`}
+                >
+                  <img
+                    src={apiUrl(av.preview_url)}
+                    alt={av.name}
+                    className="w-10 h-10 rounded-md object-cover shrink-0 border border-slate-200"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-slate-900 truncate">{av.name}</div>
+                    <div className="text-[10px] text-slate-500 truncate">{av.role}</div>
+                  </div>
+                  {isSelected && <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Scene Cards Sequence */}
