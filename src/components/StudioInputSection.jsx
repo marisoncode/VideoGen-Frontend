@@ -39,8 +39,8 @@ export default function StudioInputSection({
   const [uploadedFile, setUploadedFile] = useState(null);
   const [chapterTopic, setChapterTopic] = useState('');
   const [targetAudience, setTargetAudience] = useState('Middle School (Grade 6-8)');
-  const [videoLanguage, setVideoLanguage] = useState('en'); // 'en' | 'ta' | 'bilingual'
-  const [narrationMode, setNarrationMode] = useState('story_voiceover'); // 'story_voiceover' | 'presenter_plus_visuals'
+  const [videoLanguage, setVideoLanguage] = useState('en'); // 'en' | 'ta'
+  const [narrationMode, setNarrationMode] = useState('presenter_plus_visuals'); // 'story_voiceover' | 'presenter_plus_visuals'
 
   const handleLanguageChange = (lang) => {
     setVideoLanguage(lang);
@@ -519,8 +519,7 @@ export default function StudioInputSection({
             <div className="flex items-center gap-1 bg-white p-0.5 rounded-md border border-slate-300 text-[11px] sm:text-xs font-semibold">
               {[
                 { id: 'en', label: 'English' },
-                { id: 'ta', label: 'Tamil (தமிழ்)' },
-                { id: 'bilingual', label: 'Tamil + English' }
+                { id: 'ta', label: 'Tamil (தமிழ்)' }
               ].map((l) => (
                 <button
                   key={l.id}

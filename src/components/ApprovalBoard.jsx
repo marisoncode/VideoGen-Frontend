@@ -76,6 +76,7 @@ export default function ApprovalBoard({
   }, [fullscreenImage]);
 
   const scenes = config.scenes || [];
+  const isPureVoiceover = config.narration_mode === 'story_voiceover';
 
   const handleSceneChange = (index, field, value) => {
     const updated = [...scenes];
@@ -652,10 +653,10 @@ export default function ApprovalBoard({
       </div>
 
       {/* Switchable Talking Avatar Toolbar */}
-      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-3">
+      <div className={`bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-3 transition ${isPureVoiceover ? 'opacity-55' : ''}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            {avatarImage ? (
+            {avatarImage && !isPureVoiceover ? (
               <img
                 src={apiUrl(avatarImage.preview_url)}
                 alt="Selected Avatar"
@@ -669,30 +670,44 @@ export default function ApprovalBoard({
             <div className="min-w-0">
               <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                 <span>Switchable Presenter Avatar (Lip-Sync)</span>
-                <span className="text-[10px] font-mono bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded">Magic Hour</span>
+                <span className="text-[10px] font-mono bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded">
+                  {isPureVoiceover ? 'Disabled in Pure Voiceover' : 'Magic Hour'}
+                </span>
               </div>
               <p className="text-[11px] text-slate-600 truncate">
-                {avatarImage ? `Selected: ${avatarImage.name} — click Apply to set on Intro/Outro or any scene.` : 'Pick a pre-installed presenter below or upload your own photo.'}
+                {isPureVoiceover
+                  ? "Disabled in Pure Story (Voiceover) mode — switch Narration Mode to 'On-Screen Narrator + Visuals' to use an Avatar."
+                  : avatarImage
+                    ? `Selected: ${avatarImage.name} — click Apply to set on Intro/Outro or any scene.`
+                    : 'Pick a pre-installed presenter below or upload your own photo.'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 cursor-pointer transition">
+            <label
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                isPureVoiceover
+                  ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                  : 'bg-white hover:bg-slate-100 border-slate-300 text-slate-800 cursor-pointer'
+              }`}
+              title={isPureVoiceover ? 'Avatar upload is disabled in Pure Voiceover mode' : 'Upload a custom presenter photo'}
+            >
               {isUploadingAvatar ? <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" /> : <Upload className="w-3.5 h-3.5 text-indigo-600" />}
               <span>Upload Custom Photo</span>
               <input
                 type="file"
                 accept="image/*"
+                disabled={isPureVoiceover}
                 className="hidden"
                 onChange={(e) => {
-                  if (e.target.files?.[0]) handleUploadAvatar(e.target.files[0]);
+                  if (!isPureVoiceover && e.target.files?.[0]) handleUploadAvatar(e.target.files[0]);
                   e.target.value = '';
                 }}
               />
             </label>
 
-            {avatarImage && (
+            {avatarImage && !isPureVoiceover && (
               <button
                 type="button"
                 onClick={() => handleApplyAvatarToScenes('intro_outro')}
@@ -709,22 +724,26 @@ export default function ApprovalBoard({
         {presetAvatars.length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
             {presetAvatars.map((av) => {
-              const isSelected = avatarImage && avatarImage.preview_url === av.preview_url;
+              const isSelected = !isPureVoiceover && avatarImage && avatarImage.preview_url === av.preview_url;
               return (
                 <button
                   key={av.id}
                   type="button"
-                  onClick={() =>
+                  disabled={isPureVoiceover}
+                  onClick={() => {
+                    if (isPureVoiceover) return;
                     setAvatarImage({
                       preview_url: av.preview_url,
                       image_path: av.local_path || '',
                       name: av.name,
-                    })
-                  }
-                  className={`flex items-center gap-2 p-2 rounded-lg border text-left transition cursor-pointer ${
-                    isSelected
-                      ? 'bg-indigo-50 border-indigo-600 ring-1 ring-indigo-600'
-                      : 'bg-white hover:bg-slate-100 border-slate-200'
+                    });
+                  }}
+                  className={`flex items-center gap-2 p-2 rounded-lg border text-left transition ${
+                    isPureVoiceover
+                      ? 'bg-slate-100 border-slate-200 cursor-not-allowed opacity-60'
+                      : isSelected
+                        ? 'bg-indigo-50 border-indigo-600 ring-1 ring-indigo-600 cursor-pointer'
+                        : 'bg-white hover:bg-slate-100 border-slate-200 cursor-pointer'
                   }`}
                 >
                   <img
@@ -825,16 +844,25 @@ export default function ApprovalBoard({
                   {/* Talking Avatar Lip-Sync Toggle */}
                   <button
                     type="button"
-                    onClick={() => handleSceneChange(index, 'is_avatar', !scene.is_avatar)}
-                    title="Enable audio-synced Talking Avatar lip-sync for this scene"
-                    className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border transition shrink-0 cursor-pointer ${
-                      scene.is_avatar
-                        ? 'bg-indigo-600 text-white border-indigo-700'
-                        : 'bg-white text-slate-600 hover:text-slate-900 border-slate-300'
+                    disabled={isPureVoiceover}
+                    onClick={() => {
+                      if (!isPureVoiceover) handleSceneChange(index, 'is_avatar', !scene.is_avatar);
+                    }}
+                    title={
+                      isPureVoiceover
+                        ? 'Avatar Lip-Sync is disabled in Pure Story (Voiceover) mode'
+                        : 'Enable audio-synced Talking Avatar lip-sync for this scene'
+                    }
+                    className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border transition shrink-0 ${
+                      isPureVoiceover
+                        ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                        : scene.is_avatar
+                          ? 'bg-indigo-600 text-white border-indigo-700 cursor-pointer'
+                          : 'bg-white text-slate-600 hover:text-slate-900 border-slate-300 cursor-pointer'
                     }`}
                   >
                     <UserCheck className="w-3 h-3" />
-                    <span>{scene.is_avatar ? 'Avatar Lip-Sync ON' : 'Avatar'}</span>
+                    <span>{!isPureVoiceover && scene.is_avatar ? 'Avatar Lip-Sync ON' : 'Avatar'}</span>
                   </button>
 
                   {/* Insert / Split Scene Below Button */}
