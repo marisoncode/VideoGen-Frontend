@@ -675,7 +675,7 @@ export default function StudioInputSection({
                 <img
                   src={apiUrl(selectedAvatar.preview_url)}
                   alt={selectedAvatar.name}
-                  className="w-full h-full object-contain bg-slate-100"
+                  className="w-full h-full object-cover"
                 />
               </button>
               <div className="min-w-0 space-y-1">
@@ -721,14 +721,14 @@ export default function StudioInputSection({
         {/* 4-Avatar + Custom Upload Full-Preview Popup Modal */}
         {showAvatarModal && narrationMode === 'presenter_plus_visuals' && (
           <div
-            className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-3"
+            className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-1 sm:p-2"
             onClick={() => setShowAvatarModal(false)}
           >
             <div
-              className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-6xl w-full max-h-[96vh] overflow-y-auto p-4 sm:p-5 space-y-3"
+              className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-7xl w-[96vw] max-h-[96vh] overflow-y-auto p-3 sm:p-4 space-y-2.5"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
                 <div>
                   <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
                     <UserCheck className="w-5 h-5 text-indigo-600" />
@@ -787,11 +787,11 @@ export default function StudioInputSection({
                           : 'border-slate-200 hover:border-indigo-400 hover:shadow-md bg-white'
                       }`}
                     >
-                      <div className="relative aspect-[4/5] w-full bg-slate-100 overflow-hidden border-b border-slate-200">
+                      <div className="relative aspect-square w-full overflow-hidden border-b border-slate-200">
                         <img
                           src={apiUrl(av.preview_url)}
                           alt={av.name}
-                          className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-200"
+                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                         />
                         {isSelected && (
                           <span className="absolute top-2 right-2 flex items-center gap-1 bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
@@ -800,7 +800,7 @@ export default function StudioInputSection({
                           </span>
                         )}
                       </div>
-                      <div className="p-2.5 space-y-0.5">
+                      <div className="p-2 space-y-0.5">
                         <div className="flex items-center justify-between gap-1.5">
                           <span className="text-sm font-bold text-slate-900 truncate">{av.name}</span>
                           {av.gender && (
