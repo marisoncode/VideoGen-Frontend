@@ -46,9 +46,46 @@ export default function StudioInputSection({
   const [narrationMode, setNarrationMode] = useState('presenter_plus_visuals'); // 'story_voiceover' | 'presenter_plus_visuals'
   const [presetAvatars, setPresetAvatars] = useState([]);
   const [selectedAvatarId, setSelectedAvatarId] = useState('maya');
+  const [customAvatar, setCustomAvatar] = useState(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
 
-  const selectedAvatar = presetAvatars.find((a) => a.id === selectedAvatarId) || presetAvatars[0] || null;
+  const selectedAvatar =
+    selectedAvatarId === 'custom' && customAvatar
+      ? customAvatar
+      : presetAvatars.find((a) => a.id === selectedAvatarId) || presetAvatars[0] || null;
+
+  const handleUploadCustomAvatar = async (file) => {
+    if (!file) return;
+    setIsUploadingAvatar(true);
+    setErrorMsg(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch(apiUrl('/api/v1/custom/upload-image'), {
+        method: 'POST',
+        body: formData,
+      });
+      if (!res.ok) throw new Error('Failed to upload custom avatar image');
+      const data = await res.json();
+      const cleanName = (file.name || 'Custom Presenter').replace(/\.[^/.]+$/, '');
+      setCustomAvatar({
+        id: 'custom',
+        name: cleanName || 'Custom Presenter',
+        role: 'Custom Uploaded Presenter',
+        gender: 'custom',
+        preview_url: data.preview_url,
+        local_path: data.local_path,
+      });
+      setSelectedAvatarId('custom');
+      setShowAvatarModal(false);
+    } catch (err) {
+      console.error('Custom avatar upload error:', err);
+      setErrorMsg(`Avatar upload failed: ${err.message}`);
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
 
   useEffect(() => {
     fetch(apiUrl('/api/v1/studio/avatars'))
@@ -316,6 +353,11 @@ export default function StudioInputSection({
         'avatar_id',
         narrationMode === 'presenter_plus_visuals' ? (selectedAvatarId || 'maya') : ''
       );
+      if (narrationMode === 'presenter_plus_visuals' && selectedAvatarId === 'custom' && customAvatar) {
+        formData.append('custom_avatar_preview_url', customAvatar.preview_url || '');
+        formData.append('custom_avatar_local_path', customAvatar.local_path || '');
+        formData.append('custom_avatar_name', customAvatar.name || 'Custom Presenter');
+      }
 
       if (activeTab === 'file' && uploadedFile) {
         formData.append('input_mode', 'document');
@@ -676,38 +718,60 @@ export default function StudioInputSection({
           </div>
         )}
 
-        {/* 4-Avatar Full-Preview Selection Popup Modal */}
+        {/* 4-Avatar + Custom Upload Full-Preview Popup Modal */}
         {showAvatarModal && narrationMode === 'presenter_plus_visuals' && (
           <div
-            className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-3"
             onClick={() => setShowAvatarModal(false)}
           >
             <div
-              className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4"
+              className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-6xl w-full max-h-[96vh] overflow-y-auto p-4 sm:p-5 space-y-3"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-2.5">
                 <div>
                   <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
                     <UserCheck className="w-5 h-5 text-indigo-600" />
-                    <span>Choose Presenter Avatar (Intro &amp; Outro)</span>
+                    <span>Choose or Upload Presenter Avatar (Intro &amp; Outro)</span>
                   </h3>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    Select a presenter below. They will host Scene 1 (Intro) and the Final Scene (Outro) while middle scenes render your story visuals.
+                  <p className="text-xs text-slate-600">
+                    Pick a pre-installed presenter or upload your own custom image. They will host Scene 1 (Intro) and the Final Scene (Outro).
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAvatarModal(false)}
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
-                  aria-label="Close avatar selector"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+
+                <div className="flex items-center gap-2">
+                  <label className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs cursor-pointer transition">
+                    {isUploadingAvatar ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Upload className="w-4 h-4" />
+                    )}
+                    <span>{isUploadingAvatar ? 'Uploading...' : 'Upload Custom Avatar'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={isUploadingAvatar}
+                      className="hidden"
+                      onChange={(e) => {
+                        if (e.target.files?.[0]) handleUploadCustomAvatar(e.target.files[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowAvatarModal(false)}
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+                    aria-label="Close avatar selector"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {presetAvatars.map((av) => {
+              <div className={`grid grid-cols-1 sm:grid-cols-2 ${customAvatar ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-3`}>
+                {[...presetAvatars, ...(customAvatar ? [customAvatar] : [])].map((av) => {
                   const isSelected = selectedAvatarId === av.id;
                   return (
                     <button
@@ -723,7 +787,7 @@ export default function StudioInputSection({
                           : 'border-slate-200 hover:border-indigo-400 hover:shadow-md bg-white'
                       }`}
                     >
-                      <div className="relative aspect-square w-full bg-slate-100 overflow-hidden border-b border-slate-200">
+                      <div className="relative aspect-[4/5] w-full bg-slate-100 overflow-hidden border-b border-slate-200">
                         <img
                           src={apiUrl(av.preview_url)}
                           alt={av.name}
@@ -736,11 +800,11 @@ export default function StudioInputSection({
                           </span>
                         )}
                       </div>
-                      <div className="p-3 space-y-1">
-                        <div className="flex items-center justify-between gap-2">
+                      <div className="p-2.5 space-y-0.5">
+                        <div className="flex items-center justify-between gap-1.5">
                           <span className="text-sm font-bold text-slate-900 truncate">{av.name}</span>
                           {av.gender && (
-                            <span className="text-[10px] font-semibold capitalize bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
+                            <span className="text-[10px] font-semibold capitalize bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded shrink-0">
                               {av.gender}
                             </span>
                           )}
