@@ -762,10 +762,11 @@ export default function StudioInputSection({
                   <button
                     type="button"
                     onClick={() => setShowAvatarModal(false)}
-                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+                    className="group text-black p-1.5 rounded-lg hover:bg-slate-200/80 transition cursor-pointer"
+                    title="Close"
                     aria-label="Close avatar selector"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-5 h-5 transition-transform duration-300 ease-in-out group-hover:rotate-180" strokeWidth={3} />
                   </button>
                 </div>
               </div>
