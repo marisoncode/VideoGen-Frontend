@@ -509,7 +509,6 @@ export default function ApprovalBoard({
               >
                 <option value="ta">Tamil (தமிழ்)</option>
                 <option value="en">English</option>
-                <option value="bilingual">Tamil + English</option>
               </select>
               <button
                 type="button"
