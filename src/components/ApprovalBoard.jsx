@@ -339,7 +339,7 @@ export default function ApprovalBoard({
       subtitle: 'Next concept subtitle caption...',
       image_prompt: 'Cinematic widescreen scene keyframe illustration, 16:9 composition',
       motion_prompt: 'Natural eye blinking, gentle smile, conversational posture',
-      motion_style: 'zoom_in',
+      motion_style: 'none',
       estimated_duration: 15
     };
     onChangeConfig({
@@ -419,7 +419,7 @@ export default function ApprovalBoard({
       subtitle: secondSub,
       image_prompt: current.image_prompt || 'Cinematic widescreen scene keyframe illustration, 16:9 composition',
       motion_prompt: current.motion_prompt || 'Natural eye blinking, gentle smile, conversational posture',
-      motion_style: current.motion_style || 'zoom_in',
+      motion_style: current.motion_style || 'none',
       estimated_duration: Math.max(5, Math.round((secondNarr.split(/\s+/).filter(Boolean).length || 10) / 2.3)),
       preview_url: null,
       image_path: '',
@@ -638,10 +638,11 @@ export default function ApprovalBoard({
                   <div className="flex items-center gap-1 bg-white border border-slate-300 rounded px-2 py-0.5">
                     <Camera className="w-3 h-3 text-blue-600 shrink-0" />
                     <select
-                      value={scene.motion_style || 'zoom_in'}
+                      value={scene.motion_style || 'none'}
                       onChange={(e) => handleSceneChange(index, 'motion_style', e.target.value)}
                       className="text-[10px] sm:text-[11px] bg-transparent text-slate-800 font-medium focus:outline-none cursor-pointer"
                     >
+                      <option value="none">No Motion (Static)</option>
                       <option value="zoom_in">Push-In (Zoom)</option>
                       <option value="zoom_out">Pull-Back</option>
                       <option value="pan_right">Pan Right</option>
