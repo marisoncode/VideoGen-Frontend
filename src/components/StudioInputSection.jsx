@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { apiUrl } from '../api';
 import {
   FileText,
@@ -16,6 +16,8 @@ import {
   Clock,
   Timer,
   User,
+  UserCheck,
+  Check,
   Compass,
   Info
 } from 'lucide-react';
@@ -41,6 +43,22 @@ export default function StudioInputSection({
   const [targetAudience, setTargetAudience] = useState('Middle School (Grade 6-8)');
   const [videoLanguage, setVideoLanguage] = useState('en'); // 'en' | 'ta'
   const [narrationMode, setNarrationMode] = useState('presenter_plus_visuals'); // 'story_voiceover' | 'presenter_plus_visuals'
+  const [presetAvatars, setPresetAvatars] = useState([]);
+  const [selectedAvatarId, setSelectedAvatarId] = useState('maya');
+
+  useEffect(() => {
+    fetch(apiUrl('/api/v1/studio/avatars'))
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setPresetAvatars(data);
+          setSelectedAvatarId((prev) =>
+            data.some((a) => a.id === prev) ? prev : data[0].id
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleLanguageChange = (lang) => {
     setVideoLanguage(lang);
@@ -290,6 +308,10 @@ export default function StudioInputSection({
       formData.append('target_audience', targetAudience.trim());
       formData.append('language', videoLanguage);
       formData.append('narration_mode', narrationMode);
+      formData.append(
+        'avatar_id',
+        narrationMode === 'presenter_plus_visuals' ? (selectedAvatarId || 'maya') : ''
+      );
 
       if (activeTab === 'file' && uploadedFile) {
         formData.append('input_mode', 'document');
@@ -561,6 +583,60 @@ export default function StudioInputSection({
                 </button>
               ))}
             </div>
+          </div>
+        </div>
+
+        {/* Presenter Avatar Box (Enabled in On-Screen Narrator + Visuals, Disabled in Pure Voiceover) */}
+        <div
+          className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 transition ${
+            narrationMode === 'story_voiceover' ? 'opacity-50' : ''
+          }`}
+        >
+          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 shrink-0">
+            <UserCheck className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <span>Presenter Avatar (Intro & Outro)</span>
+            {narrationMode === 'story_voiceover' && (
+              <span className="text-[10px] font-mono bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">
+                Disabled in Pure Voiceover
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
+            {presetAvatars.map((av) => {
+              const isVoiceover = narrationMode === 'story_voiceover';
+              const isSelected = !isVoiceover && selectedAvatarId === av.id;
+              return (
+                <button
+                  key={av.id}
+                  type="button"
+                  disabled={isVoiceover}
+                  onClick={() => {
+                    if (!isVoiceover) setSelectedAvatarId(av.id);
+                  }}
+                  title={
+                    isVoiceover
+                      ? 'Switch Narration Mode to On-Screen Narrator + Visuals to select a presenter avatar'
+                      : `${av.name} — ${av.role}`
+                  }
+                  className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-left transition ${
+                    isVoiceover
+                      ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                      : isSelected
+                        ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs cursor-pointer'
+                        : 'bg-white hover:bg-slate-100 border-slate-300 text-slate-800 cursor-pointer'
+                  }`}
+                >
+                  <img
+                    src={apiUrl(av.preview_url)}
+                    alt={av.name}
+                    className="w-6 h-6 rounded-full object-cover shrink-0 border border-white/40"
+                  />
+                  <span className="text-[11px] font-semibold truncate">{av.name}</span>
+                  {isSelected && <Check className="w-3 h-3 shrink-0" />}
+                </button>
+              );
+            })}
           </div>
         </div>
         {/* TAB 1: Topic Prompt */}

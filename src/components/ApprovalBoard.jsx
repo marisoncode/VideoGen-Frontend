@@ -50,9 +50,17 @@ export default function ApprovalBoard({
   const [targetTranslateLang, setTargetTranslateLang] = useState(config.language === 'ta' ? 'en' : 'ta');
   const [isTranslating, setIsTranslating] = useState(false);
   const [splittingIdx, setSplittingIdx] = useState(null);
-  const [avatarImage, setAvatarImage] = useState(null);
+  const [avatarImage, setAvatarImage] = useState(config.selected_avatar || null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [presetAvatars, setPresetAvatars] = useState([]);
+
+  useEffect(() => {
+    if (config.narration_mode === 'story_voiceover') {
+      setAvatarImage(null);
+    } else if (config.selected_avatar) {
+      setAvatarImage(config.selected_avatar);
+    }
+  }, [config.selected_avatar, config.narration_mode]);
 
   useEffect(() => {
     fetch(apiUrl('/api/v1/studio/avatars'))
