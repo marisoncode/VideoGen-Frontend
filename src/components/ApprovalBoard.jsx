@@ -50,6 +50,8 @@ export default function ApprovalBoard({
   const [targetTranslateLang, setTargetTranslateLang] = useState(config.language === 'ta' ? 'en' : 'ta');
   const [isTranslating, setIsTranslating] = useState(false);
   const [splittingIdx, setSplittingIdx] = useState(null);
+  const [avatarImage, setAvatarImage] = useState(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -317,6 +319,71 @@ export default function ApprovalBoard({
     }
   };
 
+  const handleUploadAvatar = async (file) => {
+    if (!file) return;
+    setIsUploadingAvatar(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch(apiUrl('/api/v1/custom/upload-image'), {
+        method: 'POST',
+        body: formData,
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || `Avatar upload failed (${res.status})`);
+      }
+      const data = await res.json();
+      setAvatarImage({
+        preview_url: data.preview_url,
+        image_path: data.local_path || '',
+        name: file.name,
+      });
+    } catch (err) {
+      console.error('Avatar upload error:', err);
+      alert(`Could not upload avatar: ${err.message}`);
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  const handleApplyAvatarToScenes = (mode) => {
+    if (!avatarImage || !scenes.length) return;
+    const updated = scenes.map((sc, idx) => {
+      const isTarget =
+        mode === 'all' ||
+        (mode === 'intro_outro' && (idx === 0 || idx === scenes.length - 1));
+      if (!isTarget) return sc;
+      const existingHist = Array.isArray(sc.image_history) ? [...sc.image_history] : [];
+      if (sc.preview_url && !existingHist.some(h => h.preview_url === sc.preview_url)) {
+        existingHist.push({
+          preview_url: sc.preview_url,
+          image_path: sc.image_path || '',
+          image_prompt: sc.image_prompt || '',
+          label: `Version ${existingHist.length + 1}`
+        });
+      }
+      existingHist.push({
+        preview_url: avatarImage.preview_url,
+        image_path: avatarImage.image_path,
+        image_prompt: `Avatar: ${avatarImage.name}`,
+        label: `Avatar (${avatarImage.name})`
+      });
+      return {
+        ...sc,
+        image_path: avatarImage.image_path,
+        preview_url: avatarImage.preview_url,
+        image_provider: 'talking_avatar',
+        is_avatar: true,
+        image_history: existingHist
+      };
+    });
+    onChangeConfig({
+      ...config,
+      scenes: updated
+    });
+  };
+
   const handleRemoveScene = (index) => {
     const updated = scenes.filter((_, i) => i !== index);
     const renumbered = updated.map((s, i) => ({
@@ -572,6 +639,69 @@ export default function ApprovalBoard({
         </div>
       </div>
 
+      {/* Switchable Talking Avatar Toolbar */}
+      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          {avatarImage ? (
+            <img
+              src={apiUrl(avatarImage.preview_url)}
+              alt="Selected Avatar"
+              className="w-10 h-10 rounded-full object-cover border-2 border-indigo-500 shrink-0"
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center shrink-0">
+              <UserCheck className="w-5 h-5 text-indigo-600" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+              <span>Switchable Talking Avatar (Lip-Sync)</span>
+              <span className="text-[10px] font-mono bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded">Magic Hour</span>
+            </div>
+            <p className="text-[11px] text-slate-600 truncate">
+              {avatarImage ? `Active avatar: ${avatarImage.name} — apply to Intro/Outro or any scene.` : 'Upload any presenter photo to swap avatars and generate lip-synced talking video.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 cursor-pointer transition">
+            {isUploadingAvatar ? <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" /> : <Upload className="w-3.5 h-3.5 text-indigo-600" />}
+            <span>{avatarImage ? 'Change Avatar' : 'Upload Avatar Photo'}</span>
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files?.[0]) handleUploadAvatar(e.target.files[0]);
+                e.target.value = '';
+              }}
+            />
+          </label>
+
+          {avatarImage && (
+            <>
+              <button
+                type="button"
+                onClick={() => handleApplyAvatarToScenes('intro_outro')}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer"
+                title="Set this avatar on Scene 1 and the Final Scene with Lip-Sync enabled"
+              >
+                Apply to Intro & Outro
+              </button>
+              <button
+                type="button"
+                onClick={() => handleApplyAvatarToScenes('all')}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 transition cursor-pointer"
+                title="Set this avatar on all scenes with Lip-Sync enabled"
+              >
+                Apply to All
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
       {/* Scene Cards Sequence */}
       <div className="space-y-4">
         {scenes.map((scene, index) => {
@@ -649,6 +779,21 @@ export default function ApprovalBoard({
                       <option value="pan_left">Pan Left</option>
                     </select>
                   </div>
+
+                  {/* Talking Avatar Lip-Sync Toggle */}
+                  <button
+                    type="button"
+                    onClick={() => handleSceneChange(index, 'is_avatar', !scene.is_avatar)}
+                    title="Enable audio-synced Talking Avatar lip-sync for this scene"
+                    className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border transition shrink-0 cursor-pointer ${
+                      scene.is_avatar
+                        ? 'bg-indigo-600 text-white border-indigo-700'
+                        : 'bg-white text-slate-600 hover:text-slate-900 border-slate-300'
+                    }`}
+                  >
+                    <UserCheck className="w-3 h-3" />
+                    <span>{scene.is_avatar ? 'Avatar Lip-Sync ON' : 'Avatar'}</span>
+                  </button>
 
                   {/* Insert / Split Scene Below Button */}
                   <button
