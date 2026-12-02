@@ -49,6 +49,7 @@ export default function ApprovalBoard({
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0 });
   const [targetTranslateLang, setTargetTranslateLang] = useState(config.language === 'ta' ? 'en' : 'ta');
   const [isTranslating, setIsTranslating] = useState(false);
+  const [splittingIdx, setSplittingIdx] = useState(null);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -347,36 +348,79 @@ export default function ApprovalBoard({
     });
   };
 
-  const handleInsertSceneAfter = (index) => {
+  const handleInsertSceneAfter = async (index) => {
     const current = scenes[index];
-    if (!current) return;
+    if (!current || splittingIdx !== null) return;
 
     const narr = (current.narration || '').trim();
-    const sentences = narr.split(/(?<=[.!?])\s+/).filter(Boolean);
+    const nextScene = scenes[index + 1];
+    setSplittingIdx(index);
+
     let firstNarr = narr;
+    let firstSub = current.subtitle || narr.slice(0, 130);
+    let secondTitle = `${(current.title || `Scene ${index + 1}`).replace(/\s*\(Part \d+\)$/i, '')} (Part 2)`;
     let secondNarr = '';
-    if (sentences.length >= 2) {
-      const mid = Math.ceil(sentences.length / 2);
-      firstNarr = sentences.slice(0, mid).join(' ');
-      secondNarr = sentences.slice(mid).join(' ');
+    let secondSub = '';
+
+    try {
+      if (narr) {
+        const res = await fetch(apiUrl('/api/v1/studio/split-scene'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            story_title: config.title || '',
+            scene_title: current.title || `Scene ${index + 1}`,
+            narration: narr,
+            next_scene_narration: nextScene?.narration || '',
+            language: config.language || 'en',
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          firstNarr = data.part1_narration || firstNarr;
+          firstSub = data.part1_subtitle || firstNarr.slice(0, 130);
+          secondTitle = data.part2_title || secondTitle;
+          secondNarr = data.part2_narration || '';
+          secondSub = data.part2_subtitle || secondNarr.slice(0, 130);
+        }
+      }
+    } catch (err) {
+      console.warn('AI split fallback to local sentence split:', err);
+    } finally {
+      setSplittingIdx(null);
+    }
+
+    // Local fallback if API didn't split
+    if (!secondNarr) {
+      const sentences = narr.split(/(?<=[.!?])\s+/).filter(Boolean);
+      if (sentences.length >= 2) {
+        const mid = Math.ceil(sentences.length / 2);
+        firstNarr = sentences.slice(0, mid).join(' ');
+        secondNarr = sentences.slice(mid).join(' ');
+      } else {
+        secondNarr = narr;
+      }
+      firstSub = firstNarr.slice(0, 130);
+      secondSub = secondNarr.slice(0, 130);
     }
 
     const updatedCurrent = {
       ...current,
       narration: firstNarr,
-      subtitle: firstNarr.slice(0, 130) || current.subtitle
+      subtitle: firstSub,
+      estimated_duration: Math.max(5, Math.round((firstNarr.split(/\s+/).filter(Boolean).length || 10) / 2.3))
     };
 
     const insertedScene = {
       scene_number: index + 2,
-      title: `${(current.title || `Scene ${index + 1}`).replace(/\s*\(Part \d+\)$/i, '')} (Part 2)`,
+      title: secondTitle,
       speaker_name: current.speaker_name || '',
-      narration: secondNarr || 'Add narration for this inserted scene...',
-      subtitle: (secondNarr || 'Add subtitle...').slice(0, 130),
+      narration: secondNarr,
+      subtitle: secondSub,
       image_prompt: current.image_prompt || 'Cinematic widescreen scene keyframe illustration, 16:9 composition',
       motion_prompt: current.motion_prompt || 'Natural eye blinking, gentle smile, conversational posture',
       motion_style: current.motion_style || 'zoom_in',
-      estimated_duration: Math.max(5, Math.round((secondNarr.split(/\s+/).filter(Boolean).length || 12) / 2.3)),
+      estimated_duration: Math.max(5, Math.round((secondNarr.split(/\s+/).filter(Boolean).length || 10) / 2.3)),
       preview_url: null,
       image_path: '',
       image_history: []
@@ -609,12 +653,22 @@ export default function ApprovalBoard({
                   {/* Insert / Split Scene Below Button */}
                   <button
                     type="button"
+                    disabled={splittingIdx !== null}
                     onClick={() => handleInsertSceneAfter(index)}
-                    title="Split narration & insert a new scene right after this one (upload your own image to stay in sync)"
-                    className="flex items-center gap-1 text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-0.5 rounded transition shrink-0 cursor-pointer"
+                    title="AI-split narration & insert a new scene right after this one (upload your own image to stay in sync)"
+                    className="flex items-center gap-1 text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-0.5 rounded transition shrink-0 cursor-pointer disabled:opacity-60"
                   >
-                    <Plus className="w-3 h-3" />
-                    <span>Insert Scene</span>
+                    {splittingIdx === index ? (
+                      <>
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        <span>Splitting...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-3 h-3" />
+                        <span>Insert Scene</span>
+                      </>
+                    )}
                   </button>
 
                   {/* Delete Scene Button */}
