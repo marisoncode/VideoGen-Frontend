@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Lock,
   Mail,
@@ -11,7 +11,10 @@ import {
   Sparkles,
   UserCheck,
   Film,
-  ShieldCheck
+  ShieldCheck,
+  Eye,
+  EyeOff,
+  Clock
 } from 'lucide-react';
 import { apiUrl, setAuthToken, setStoredUser } from '../api';
 
@@ -20,16 +23,34 @@ export default function AuthScreen({ onAuthenticated }) {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
+  const [otpSecondsLeft, setOtpSecondsLeft] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (!codeSent || otpSecondsLeft <= 0) return;
+    const timer = setInterval(() => {
+      setOtpSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [codeSent, otpSecondsLeft]);
+
+  const formatCountdown = (secs) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} (${secs}s)`;
+  };
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
     setCode('');
     setCodeSent(false);
+    setOtpSecondsLeft(0);
+    setShowPassword(false);
     setError('');
     setNotice('');
   };
@@ -52,6 +73,7 @@ export default function AuthScreen({ onAuthenticated }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || 'Could not send verification code.');
       setCodeSent(true);
+      setOtpSecondsLeft(600);
       setNotice(data.message || '6-digit verification code sent to your email.');
     } catch (err) {
       setError(err.message || 'Could not send verification code.');
@@ -307,20 +329,29 @@ export default function AuthScreen({ onAuthenticated }) {
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimum 6 characters"
-                    className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+                    className="w-full pl-9 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition cursor-pointer"
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
             )}
 
             {(mode === 'register' || mode === 'forgot') && codeSent && (
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-700 block">6-Digit Verification Code</label>
                   <button
@@ -343,6 +374,14 @@ export default function AuthScreen({ onAuthenticated }) {
                     placeholder="Enter 6-digit code"
                     className="w-full pl-9 pr-3 py-2.5 text-sm font-mono tracking-widest border border-slate-300 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
                   />
+                </div>
+                <div className={`flex items-center gap-1.5 text-[11px] font-semibold ${otpSecondsLeft > 0 ? 'text-blue-700' : 'text-red-600'}`}>
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {otpSecondsLeft > 0
+                      ? `Code valid for ${formatCountdown(otpSecondsLeft)}`
+                      : 'Code expired — click Resend Code above.'}
+                  </span>
                 </div>
               </div>
             )}
