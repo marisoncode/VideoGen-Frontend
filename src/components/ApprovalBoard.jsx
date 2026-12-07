@@ -200,14 +200,28 @@ export default function ApprovalBoard({
     setIsBatchRendering(true);
 
     let currentScenes = [...scenes];
-    setBatchProgress({ current: 0, total: currentScenes.length });
+    const hasPending = currentScenes.some((s) => !(s.preview_url || s.image_path));
+    const isPresenterAvatarScene = (s) =>
+      Boolean(s.is_avatar) || String(s.preview_url || '').includes('/static/avatars/');
 
-    for (let i = 0; i < currentScenes.length; i++) {
+    const targetIndices = currentScenes
+      .map((s, idx) => ({ s, idx }))
+      .filter(({ s }) => {
+        if (isPresenterAvatarScene(s)) return false;
+        if (hasPending) return !(s.preview_url || s.image_path);
+        return true;
+      })
+      .map(({ idx }) => idx);
+
+    setBatchProgress({ current: 0, total: targetIndices.length });
+
+    for (let step = 0; step < targetIndices.length; step++) {
+      const i = targetIndices[step];
       const s = currentScenes[i];
       const sNum = s.scene_number || i + 1;
       const promptToUse = s.image_prompt || `Scene ${sNum} visual`;
 
-      setBatchProgress({ current: i + 1, total: currentScenes.length });
+      setBatchProgress({ current: step + 1, total: targetIndices.length });
       setRegeneratingIdx(i);
 
       try {
