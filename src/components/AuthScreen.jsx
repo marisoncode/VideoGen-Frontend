@@ -73,7 +73,7 @@ export default function AuthScreen({ onAuthenticated }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || 'Could not send verification code.');
       setCodeSent(true);
-      setOtpSecondsLeft(600);
+      setOtpSecondsLeft(180);
       setNotice(data.message || '6-digit verification code sent to your email.');
     } catch (err) {
       setError(err.message || 'Could not send verification code.');
