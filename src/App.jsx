@@ -7,7 +7,8 @@ import CreatedVideosView from './components/CreatedVideosView';
 import ReplicateApiKeyModal from './components/ReplicateApiKeyModal';
 import CloudflareApiKeyModal from './components/CloudflareApiKeyModal';
 import GroqApiKeyModal from './components/GroqApiKeyModal';
-import { apiUrl } from './api';
+import AuthScreen from './components/AuthScreen';
+import { apiUrl, getAuthToken, getStoredUser, setStoredUser, clearAuthSession } from './api';
 
 export default function App() {
   const [config, setConfig] = useState({
@@ -56,12 +57,39 @@ export default function App() {
   const [isRendering, setIsRendering] = useState(false);
   const [jobId, setJobId] = useState(null);
   const [activePage, setActivePage] = useState('studio');
+  const [currentUser, setCurrentUser] = useState(() => (getAuthToken() ? getStoredUser() : null));
 
   const approvalBoardRef = useRef(null);
   const productionMonitorRef = useRef(null);
 
+  const handleLogout = () => {
+    clearAuthSession();
+    setCurrentUser(null);
+    setConfig((prev) => ({ ...prev, title: '', scenes: [] }));
+    setJobId(null);
+  };
+
   useEffect(() => {
-    // 1. Fetch current saved config
+    const onUnauthorized = () => handleLogout();
+    window.addEventListener('auth:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('auth:unauthorized', onUnauthorized);
+  }, []);
+
+  useEffect(() => {
+    if (!currentUser || !getAuthToken()) return;
+
+    // Verify session & refresh user profile
+    fetch(apiUrl('/api/v1/auth/me'))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.user) {
+          setStoredUser(data.user);
+          setCurrentUser(data.user);
+        }
+      })
+      .catch(() => {});
+
+    // 1. Fetch current saved config (per-user)
     fetch(apiUrl('/api/v1/custom/config'))
       .then(res => res.json())
       .then(data => {
@@ -123,7 +151,7 @@ export default function App() {
       .then(res => res.json())
       .then(data => setGroqConfigured(data.configured))
       .catch(err => console.error('Error loading Groq status:', err));
-  }, []);
+  }, [currentUser?.id]);
 
   const handleVoiceSelect = (voiceId) => {
     setSelectedVoice(voiceId);
@@ -210,6 +238,10 @@ export default function App() {
     }
   };
 
+  if (!currentUser) {
+    return <AuthScreen onAuthenticated={(user) => setCurrentUser(user)} />;
+  }
+
   return (
     <div className="min-h-screen bg-[#F4F6F9] text-slate-900 flex flex-col font-sans antialiased">
       <Header
@@ -221,6 +253,8 @@ export default function App() {
         onOpenGroqModal={() => setIsGroqModalOpen(true)}
         onOpenReplicateModal={() => setIsReplicateModalOpen(true)}
         onOpenCloudflareModal={() => setIsCloudflareModalOpen(true)}
+        currentUser={currentUser}
+        onLogout={handleLogout}
       />
 
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
