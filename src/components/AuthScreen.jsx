@@ -141,11 +141,11 @@ export default function AuthScreen({ onAuthenticated }) {
       <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl border border-white/10 bg-white lg:min-h-[590px]">
         {/* Left Minimal SaaS Brand Panel */}
         <div className="hidden lg:flex lg:col-span-5 bg-gradient-to-br from-blue-700 via-indigo-700 to-slate-900 text-white p-8 xl:p-10 flex-col justify-between">
-          <div className="inline-flex items-center gap-2.5 bg-white/95 px-3.5 py-2 rounded-2xl shadow-md w-fit">
+          <div className="inline-flex items-center gap-3 bg-white/95 px-5 py-3 rounded-2xl shadow-lg w-fit">
             <img
               src="/miway-logo.png"
-              alt="Logo"
-              className="h-8 w-auto object-contain"
+              alt="MIWAY Video Application Logo"
+              className="h-14 xl:h-16 w-auto object-contain"
             />
           </div>
 
@@ -185,7 +185,7 @@ export default function AuthScreen({ onAuthenticated }) {
                 className="h-9 w-auto object-contain"
               />
               <span className="text-xs font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-bold">
-                SaaS Studio
+                Video Application
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
