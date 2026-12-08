@@ -102,16 +102,31 @@ export default function StudioInputSection({
       .catch(() => {});
   }, []);
 
+  const handleSelectAvatar = (av) => {
+    setSelectedAvatarId(av.id);
+    setShowAvatarModal(false);
+
+    const isCustomUploadedVoice = selectedVoice && selectedVoice.startsWith('custom_voice:');
+    if (!isCustomUploadedVoice && onSelectVoice) {
+      if (av.gender === 'male') {
+        onSelectVoice(videoLanguage === 'ta' ? 'ta-IN-ValluvarNeural' : 'en-IN-PrabhatNeural');
+      } else if (av.gender === 'female') {
+        onSelectVoice(videoLanguage === 'ta' ? 'ta-IN-PallaviNeural' : 'en-IN-NeerjaNeural');
+      }
+    }
+  };
+
   const handleLanguageChange = (lang) => {
     setVideoLanguage(lang);
     const isCustomClone =
       selectedVoice &&
       (selectedVoice.startsWith('custom_voice:') || selectedVoice === 'Reference Voice Clone (100% Match)');
+    const isMaleAvatar = narrationMode === 'presenter_plus_visuals' && selectedAvatar?.gender === 'male';
     if (!isCustomClone && onSelectVoice) {
       if ((lang === 'ta' || lang === 'bilingual') && !String(selectedVoice || '').startsWith('ta-')) {
-        onSelectVoice('ta-IN-PallaviNeural');
+        onSelectVoice(isMaleAvatar ? 'ta-IN-ValluvarNeural' : 'ta-IN-PallaviNeural');
       } else if (lang === 'en' && String(selectedVoice || '').startsWith('ta-')) {
-        onSelectVoice('en-IN-NeerjaNeural');
+        onSelectVoice(isMaleAvatar ? 'en-IN-PrabhatNeural' : 'en-IN-NeerjaNeural');
       }
     }
   };
@@ -811,10 +826,7 @@ export default function StudioInputSection({
                     <button
                       key={av.id}
                       type="button"
-                      onClick={() => {
-                        setSelectedAvatarId(av.id);
-                        setShowAvatarModal(false);
-                      }}
+                      onClick={() => handleSelectAvatar(av)}
                       className={`group flex flex-col rounded-xl border overflow-hidden text-left transition cursor-pointer ${
                         isSelected
                           ? 'border-indigo-600 ring-2 ring-indigo-600 bg-indigo-50/50 shadow-md'
