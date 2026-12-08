@@ -35,7 +35,7 @@ export default function Header({
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 font-medium hidden sm:block truncate">
-                Autonomous Multi-Agent AI Video Studio
+                Autonomous Multi-Agent AI Video Application
               </p>
             </div>
           </div>
