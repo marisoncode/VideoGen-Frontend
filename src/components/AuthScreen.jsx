@@ -138,7 +138,7 @@ export default function AuthScreen({ onAuthenticated }) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 flex items-center justify-center p-4 sm:p-6">
-      <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl border border-white/10 bg-white">
+      <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl border border-white/10 bg-white lg:min-h-[590px]">
         {/* Left Minimal SaaS Brand Panel */}
         <div className="hidden lg:flex lg:col-span-5 bg-gradient-to-br from-blue-700 via-indigo-700 to-slate-900 text-white p-8 xl:p-10 flex-col justify-between">
           <div className="inline-flex items-center gap-2.5 bg-white/95 px-3.5 py-2 rounded-2xl shadow-md w-fit">
@@ -176,7 +176,7 @@ export default function AuthScreen({ onAuthenticated }) {
         </div>
 
         {/* Right Authentication Form */}
-        <div className="lg:col-span-7 p-6 sm:p-8 xl:p-10 flex flex-col justify-center space-y-5 bg-white">
+        <div className="lg:col-span-7 p-6 sm:p-8 xl:p-10 flex flex-col justify-start lg:pt-10 space-y-5 bg-white min-h-[540px] lg:min-h-[590px]">
           <div className="flex flex-col items-center lg:items-start text-center lg:text-left space-y-2.5">
             <div className="flex items-center gap-2.5">
               <img
