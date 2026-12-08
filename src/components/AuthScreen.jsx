@@ -8,9 +8,6 @@ import {
   CheckCircle2,
   KeyRound,
   ArrowLeft,
-  Sparkles,
-  UserCheck,
-  Film,
   ShieldCheck,
   Eye,
   EyeOff,
@@ -142,67 +139,44 @@ export default function AuthScreen({ onAuthenticated }) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 flex items-center justify-center p-4 sm:p-6">
       <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl border border-white/10 bg-white">
-        {/* Left SaaS Product Showcase Panel */}
-        <div className="hidden lg:flex lg:col-span-6 bg-gradient-to-br from-blue-700 via-indigo-700 to-slate-900 text-white p-8 xl:p-10 flex-col justify-between relative overflow-hidden">
-          <div className="space-y-6 relative z-10">
-            <div className="inline-flex items-center gap-3 bg-white/95 px-3.5 py-2 rounded-2xl shadow-md">
-              <img
-                src="/miway-logo.png"
-                alt="MIWAY Logo"
-                className="h-8 w-auto object-contain"
-              />
-              <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-900 text-white font-bold">
-                1080p AI Studio
+        {/* Left Minimal SaaS Brand Panel */}
+        <div className="hidden lg:flex lg:col-span-5 bg-gradient-to-br from-blue-700 via-indigo-700 to-slate-900 text-white p-8 xl:p-10 flex-col justify-between">
+          <div className="inline-flex items-center gap-2.5 bg-white/95 px-3.5 py-2 rounded-2xl shadow-md w-fit">
+            <img
+              src="/miway-logo.png"
+              alt="Logo"
+              className="h-8 w-auto object-contain"
+            />
+          </div>
+
+          <div className="space-y-4">
+            <h2 className="text-3xl font-extrabold leading-tight tracking-tight">
+              Create AI Videos in Minutes
+            </h2>
+            <p className="text-sm text-blue-100/90">
+              Scripts, storyboards, presenter avatars, and 1080p video — in one studio.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <span className="text-[11px] font-semibold bg-white/15 border border-white/20 px-3 py-1 rounded-full">
+                Multi-Agent AI
               </span>
-            </div>
-
-            <div className="space-y-3">
-              <h2 className="text-2xl xl:text-3xl font-extrabold leading-tight tracking-tight">
-                Turn Scripts, Prompts &amp; Textbooks into Studio-Quality AI Videos
-              </h2>
-              <p className="text-sm text-blue-100/90 leading-relaxed">
-                Autonomous multi-agent screenwriting, LangGraph Vision-QA self-correction, presenter avatars, and synced 1080p production in one workspace.
-              </p>
-            </div>
-
-            <div className="space-y-3 pt-2">
-              <div className="flex items-start gap-3 bg-white/10 backdrop-blur-xs border border-white/10 rounded-xl p-3">
-                <Sparkles className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-xs font-bold">LangGraph Vision QA Pipeline</div>
-                  <div className="text-[11px] text-blue-100/80">Auto-checks character framing and regenerates faulty scenes before rendering.</div>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 bg-white/10 backdrop-blur-xs border border-white/10 rounded-xl p-3">
-                <UserCheck className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-xs font-bold">Presenter Avatars &amp; Voice Cloning</div>
-                  <div className="text-[11px] text-blue-100/80">Choose 3D RBIQ presenters for Intro/Outro or pure story voiceover mode.</div>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 bg-white/10 backdrop-blur-xs border border-white/10 rounded-xl p-3">
-                <Film className="w-5 h-5 text-sky-300 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-xs font-bold">Isolated Private Workspaces</div>
-                  <div className="text-[11px] text-blue-100/80">Every user gets private storyboards, rendered MP4 history, and email OTP security.</div>
-                </div>
-              </div>
+              <span className="text-[11px] font-semibold bg-white/15 border border-white/20 px-3 py-1 rounded-full">
+                Presenter Avatars
+              </span>
+              <span className="text-[11px] font-semibold bg-white/15 border border-white/20 px-3 py-1 rounded-full">
+                1080p Export
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-blue-200/75 pt-6 border-t border-white/10 relative z-10">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-              Secured with JWT &amp; Email OTP
-            </span>
-            <span>MIWAY Video Application</span>
+          <div className="flex items-center gap-2 text-[11px] text-blue-200/80 pt-4 border-t border-white/10">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+            <span>Protected with JWT &amp; Email OTP</span>
           </div>
         </div>
 
         {/* Right Authentication Form */}
-        <div className="lg:col-span-6 p-6 sm:p-8 xl:p-10 flex flex-col justify-center space-y-5 bg-white">
+        <div className="lg:col-span-7 p-6 sm:p-8 xl:p-10 flex flex-col justify-center space-y-5 bg-white">
           <div className="flex flex-col items-center lg:items-start text-center lg:text-left space-y-2.5">
             <div className="flex items-center gap-2.5">
               <img
