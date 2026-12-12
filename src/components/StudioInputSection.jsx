@@ -23,11 +23,36 @@ import {
   Info
 } from 'lucide-react';
 
+const MALE_VOICE_IDS = new Set([
+  'en-us-guyneural',
+  'en-in-prabhatneural',
+  'en-gb-ryanneural',
+  'en-us-christopherneural',
+  'ta-in-valluvarneural'
+]);
+
+const FEMALE_VOICE_IDS = new Set([
+  'en-in-neerjaneural',
+  'en-us-jennyneural',
+  'en-us-avaneural',
+  'en-us-ananeural',
+  'ta-in-pallavineural'
+]);
+
+function getVoiceForAvatarGender(gender, lang) {
+  const isTa = lang === 'ta' || lang === 'bilingual';
+  if (gender === 'male') {
+    return isTa ? 'ta-IN-ValluvarNeural' : 'en-IN-PrabhatNeural';
+  }
+  return isTa ? 'ta-IN-PallaviNeural' : 'en-IN-NeerjaNeural';
+}
+
 export default function StudioInputSection({
   onStoryboardGenerated,
   voices = [],
   selectedVoice,
   onSelectVoice,
+  initialAvatarId,
   selectedMusic,
   onSelectMusic,
   musicTracks = [],
@@ -45,11 +70,12 @@ export default function StudioInputSection({
   const [videoLanguage, setVideoLanguage] = useState('en'); // 'en' | 'ta'
   const [narrationMode, setNarrationMode] = useState('presenter_plus_visuals'); // 'story_voiceover' | 'presenter_plus_visuals'
   const [presetAvatars, setPresetAvatars] = useState([]);
-  const [selectedAvatarId, setSelectedAvatarId] = useState('maya');
+  const [selectedAvatarId, setSelectedAvatarId] = useState(initialAvatarId || 'maya');
   const [customAvatar, setCustomAvatar] = useState(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [avatarModalSize, setAvatarModalSize] = useState('md'); // 'sm' | 'md' | 'lg'
+  const userPickedVoiceRef = useRef(false);
 
   const selectedAvatar =
     selectedAvatarId === 'custom' && customAvatar
@@ -102,17 +128,35 @@ export default function StudioInputSection({
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (initialAvatarId) {
+      setSelectedAvatarId(initialAvatarId);
+    }
+  }, [initialAvatarId]);
+
+  useEffect(() => {
+    if (narrationMode !== 'presenter_plus_visuals' || !selectedAvatar || userPickedVoiceRef.current || !onSelectVoice) {
+      return;
+    }
+    const vLower = String(selectedVoice || '').toLowerCase();
+    if (vLower.startsWith('custom_voice:')) return;
+
+    const gender = selectedAvatar.gender;
+    if (gender === 'female' && MALE_VOICE_IDS.has(vLower)) {
+      onSelectVoice(getVoiceForAvatarGender('female', videoLanguage));
+    } else if (gender === 'male' && (FEMALE_VOICE_IDS.has(vLower) || selectedVoice === 'Reference Voice Clone (100% Match)')) {
+      onSelectVoice(getVoiceForAvatarGender('male', videoLanguage));
+    }
+  }, [narrationMode, selectedAvatar?.id, selectedAvatar?.gender, selectedVoice, videoLanguage]);
+
   const handleSelectAvatar = (av) => {
     setSelectedAvatarId(av.id);
     setShowAvatarModal(false);
+    userPickedVoiceRef.current = false;
 
     const isCustomUploadedVoice = selectedVoice && selectedVoice.startsWith('custom_voice:');
-    if (!isCustomUploadedVoice && onSelectVoice) {
-      if (av.gender === 'male') {
-        onSelectVoice(videoLanguage === 'ta' ? 'ta-IN-ValluvarNeural' : 'en-IN-PrabhatNeural');
-      } else if (av.gender === 'female') {
-        onSelectVoice(videoLanguage === 'ta' ? 'ta-IN-PallaviNeural' : 'en-IN-NeerjaNeural');
-      }
+    if (!isCustomUploadedVoice && onSelectVoice && (av.gender === 'male' || av.gender === 'female')) {
+      onSelectVoice(getVoiceForAvatarGender(av.gender, videoLanguage));
     }
   };
 
@@ -317,6 +361,7 @@ export default function StudioInputSection({
       setReferenceAudioUrl(apiUrl(data.preview_url));
       setReferenceAudioName(file.name);
       onSelectVoice(data.voice_id);
+      userPickedVoiceRef.current = true;
     } catch (err) {
       console.error('Audio upload error:', err);
       setErrorMsg(`Audio upload failed: ${err.message}`);
@@ -422,7 +467,7 @@ export default function StudioInputSection({
 
   const scriptWordCount = scriptText.trim() ? scriptText.trim().split(/\s+/).length : 0;
   const targetWords = Math.round(targetDuration * 2.3);
-  const estimatedScenesCount = targetDuration <= 35 ? '2' : targetDuration <= 75 ? '3-4' : targetDuration <= 110 ? '4-5' : targetDuration <= 160 ? '6-7' : `${Math.max(6, Math.round(targetDuration / 20))}-${Math.max(7, Math.round(targetDuration / 18))}`;
+  const estimatedScenesCount = targetDuration <= 35 ? '2-3' : targetDuration <= 75 ? '4-6' : targetDuration <= 135 ? '7-9' : targetDuration <= 195 ? '10-12' : targetDuration <= 255 ? '13-15' : '16-20';
 
   return (
     <div className="bg-white border-2 border-blue-200/90 border-t-4 border-t-blue-600 rounded-2xl p-4 sm:p-5 md:p-6 space-y-4 sm:space-y-5 transition-all shadow-[0_6px_24px_-6px_rgba(37,99,235,0.14)] ring-1 ring-blue-100/80">
@@ -528,11 +573,11 @@ export default function StudioInputSection({
         {/* Duration Grid Chips */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
           {[
-            { sec: 60, label: '60s (1 min)', desc: '~3-4 scenes' },
-            { sec: 120, label: '2 Minutes', desc: '~6-7 scenes' },
-            { sec: 180, label: '3 Minutes', desc: '~8-9 scenes' },
-            { sec: 240, label: '4 Minutes', desc: '~10-11 scenes' },
-            { sec: 300, label: '5 Minutes', desc: '~12-14 scenes' },
+            { sec: 60, label: '60s (1 min)', desc: '~4-6 scenes' },
+            { sec: 120, label: '2 Minutes', desc: '~7-9 scenes' },
+            { sec: 180, label: '3 Minutes', desc: '~10-12 scenes' },
+            { sec: 240, label: '4 Minutes', desc: '~13-15 scenes' },
+            { sec: 300, label: '5 Minutes', desc: '~16-20 scenes' },
             { sec: 'custom', label: 'Custom', desc: 'Exact Seconds' }
           ].map((preset) => {
             const isSelected = preset.sec === 'custom' ? isCustomDuration : (!isCustomDuration && targetDuration === preset.sec);
@@ -1153,7 +1198,10 @@ export default function StudioInputSection({
             <div className="sm:col-span-7">
               <select
                 value={selectedVoice}
-                onChange={(e) => onSelectVoice(e.target.value)}
+                onChange={(e) => {
+                  userPickedVoiceRef.current = true;
+                  onSelectVoice(e.target.value);
+                }}
                 className="w-full bg-white border border-slate-300 rounded px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 font-medium truncate"
               >
                 {referenceAudioUrl && (

@@ -64,6 +64,7 @@ export default function ReplicateApiKeyModal({ isOpen, onClose, onConfigSaved })
     { id: 'deapi', label: '4. deAPI (LTX-2.5 / MiniMax H3)', placeholder: 'sk-dp-...' },
     { id: 'ltx', label: '5. LTX API (Lightricks)', placeholder: 'ltxv_...' },
     { id: 'replicate', label: '6. Replicate (LTX-Video)', placeholder: 'r8_...' },
+    { id: 'fal', label: '7. Fal AI (MiniMax Image-to-Video)', placeholder: 'Paste Fal API key...' },
   ];
 
   return (
@@ -84,7 +85,7 @@ export default function ReplicateApiKeyModal({ isOpen, onClose, onConfigSaved })
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-900">Video Agent (Multi-Provider Fallback)</h3>
-            <p className="text-xs text-slate-600">Failover: WaveSpeed → Kie.ai → SiliconFlow → deAPI → LTX → Replicate</p>
+            <p className="text-xs text-slate-600">Failover: WaveSpeed → Kie.ai → SiliconFlow → deAPI → LTX → Magic Hour → Fal AI → Replicate</p>
           </div>
         </div>
 

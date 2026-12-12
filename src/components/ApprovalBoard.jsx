@@ -410,11 +410,24 @@ export default function ApprovalBoard({
         preview_url: avatarImage.preview_url,
         image_provider: 'talking_avatar',
         is_avatar: true,
+        speaker_name: avatarImage.name || sc.speaker_name || '',
         image_history: existingHist
       };
     });
+    let nextVoice = config.voice;
+    const vLower = String(nextVoice || '').toLowerCase();
+    const isTa = config.language === 'ta' || config.language === 'bilingual' || vLower.startsWith('ta-');
+    if (!vLower.startsWith('custom_voice:')) {
+      if (avatarImage.gender === 'female' && ['en-us-guyneural', 'en-in-prabhatneural', 'en-gb-ryanneural', 'en-us-christopherneural', 'ta-in-valluvarneural'].includes(vLower)) {
+        nextVoice = isTa ? 'ta-IN-PallaviNeural' : 'en-IN-NeerjaNeural';
+      } else if (avatarImage.gender === 'male' && ['en-in-neerjaneural', 'en-us-jennyneural', 'en-us-avaneural', 'en-us-ananeural', 'ta-in-pallavineural'].includes(vLower)) {
+        nextVoice = isTa ? 'ta-IN-ValluvarNeural' : 'en-IN-PrabhatNeural';
+      }
+    }
     onChangeConfig({
       ...config,
+      voice: nextVoice,
+      selected_avatar: avatarImage,
       scenes: updated
     });
   };

@@ -17,6 +17,9 @@ export default function App() {
     background_music: 'inspiring_educational',
     design_style: (typeof window !== 'undefined' && localStorage.getItem('selected_design_style')) || 'pixar_3d',
     target_duration: 120,
+    language: 'en',
+    narration_mode: 'presenter_plus_visuals',
+    selected_avatar: null,
     subtitle_font: 'Arial',
     subtitle_style: 'clean_white',
     scenes: []
@@ -175,13 +178,19 @@ export default function App() {
 
   const handleStoryboardGenerated = (generatedData) => {
     if (!generatedData) return;
+    const nextVoice = generatedData.voice || selectedVoice;
+    setSelectedVoice(nextVoice);
     setConfig(prev => ({
+      project_id: generatedData.project_id || prev.project_id,
       title: generatedData.title || 'Untitled Project',
-      voice: generatedData.voice || selectedVoice,
+      voice: nextVoice,
       background_music: generatedData.background_music || selectedMusic,
       design_style: generatedData.design_style || selectedDesignStyle,
       target_duration: generatedData.target_duration || 60,
       estimated_total_duration: generatedData.estimated_total_duration || 60,
+      language: generatedData.language || prev.language || 'en',
+      narration_mode: generatedData.narration_mode || prev.narration_mode || 'presenter_plus_visuals',
+      selected_avatar: generatedData.selected_avatar !== undefined ? generatedData.selected_avatar : prev.selected_avatar,
       subtitle_font: prev.subtitle_font || generatedData.subtitle_font || 'Arial',
       subtitle_style: prev.subtitle_style || generatedData.subtitle_style || 'clean_white',
       scenes: generatedData.scenes || []
@@ -268,6 +277,7 @@ export default function App() {
               voices={voices}
               selectedVoice={selectedVoice}
               onSelectVoice={handleVoiceSelect}
+              initialAvatarId={config.selected_avatar?.id}
               musicTracks={musicTracks}
               selectedMusic={selectedMusic}
               onSelectMusic={handleMusicSelect}
